@@ -1,0 +1,2292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GRN WMS — Apparel v6 LIVE</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Familjen+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b0d10;--surface:#111318;--card:#161920;--card2:#1c1f28;
+  --border:#22263a;--border2:#2a2f42;
+  --ink:#dde2f0;--ink2:#8a90aa;--ink3:#4a5070;
+  --accent:#4f7fff;--accent-d:rgba(79,127,255,.12);
+  --lime:#b8ff3c;--lime-d:rgba(184,255,60,.1);
+  --green:#22c55e;--green-d:rgba(34,197,94,.1);
+  --red:#ff4d4d;--red-d:rgba(255,77,77,.1);
+  --orange:#ff8c3c;--orange-d:rgba(255,140,60,.1);
+  --yellow:#ffd23c;--yellow-d:rgba(255,210,60,.1);
+  --teal:#22e5d4;--teal-d:rgba(34,229,212,.1);
+  --purple:#a78bfa;--purple-d:rgba(167,139,250,.1);
+  --mrp:#f472b6;--mrp-d:rgba(244,114,182,.1);
+  --font-ui:'Familjen Grotesk',sans-serif;
+  --font-mono:'JetBrains Mono',monospace;
+  --r:8px;--sh:0 2px 12px rgba(0,0,0,.45);--sh2:0 8px 40px rgba(0,0,0,.6);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:13px;min-height:100vh}
+
+/* ── LIVE STATUS BANNER ── */
+.live-banner{position:sticky;top:0;z-index:300;height:30px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:10px;font-family:var(--font-mono);letter-spacing:1px;transition:all .3s}
+.lb-connected{background:rgba(34,197,94,.12);border-bottom:1px solid rgba(34,197,94,.2);color:var(--green)}
+.lb-connecting{background:rgba(255,210,60,.1);border-bottom:1px solid rgba(255,210,60,.2);color:var(--yellow)}
+.lb-offline{background:rgba(255,77,77,.1);border-bottom:1px solid rgba(255,77,77,.2);color:var(--red)}
+.lb-setup{background:rgba(79,127,255,.1);border-bottom:1px solid rgba(79,127,255,.2);color:var(--accent)}
+.lb-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.lb-connected .lb-dot{background:var(--green);box-shadow:0 0 6px var(--green);animation:blink 2s infinite}
+.lb-connecting .lb-dot{background:var(--yellow);animation:spin-dot 1s linear infinite}
+.lb-offline .lb-dot{background:var(--red)}
+.lb-setup .lb-dot{background:var(--accent)}
+@keyframes spin-dot{0%{opacity:1}50%{opacity:.2}100%{opacity:1}}
+
+/* ── HEADER ── */
+.hdr{position:sticky;top:30px;z-index:200;height:52px;background:rgba(11,13,16,.95);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:10px}
+.brand{font-family:var(--font-mono);font-size:17px;font-weight:700;color:var(--lime);letter-spacing:2px;flex-shrink:0}
+.brand-sep{width:1px;height:18px;background:var(--border2);margin:0 4px}
+.brand-sub{font-size:9px;color:var(--ink3);letter-spacing:2px;text-transform:uppercase;flex-shrink:0}
+.hdr-tabs{display:flex;gap:2px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:3px;margin-left:8px}
+.htab{padding:5px 13px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;color:var(--ink3);transition:all .15s;white-space:nowrap;letter-spacing:.5px;text-transform:uppercase}
+.htab:hover{color:var(--ink);background:var(--card2)}
+.htab.active{background:var(--accent);color:#fff;box-shadow:0 2px 8px rgba(79,127,255,.4)}
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.live-pill{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:4px 11px;font-size:10px;color:var(--ink2);font-family:var(--font-mono)}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--lime);box-shadow:0 0 6px var(--lime);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.hdr-stat{display:flex;align-items:center;gap:5px;background:var(--card);border:1px solid var(--border);border-radius:6px;padding:5px 10px;font-size:11px}
+.hdr-stat-val{font-family:var(--font-mono);font-weight:700;color:var(--lime)}
+.shift-badge{padding:3px 9px;border-radius:4px;font-size:10px;font-weight:700;letter-spacing:.5px}
+.shift-d{background:rgba(255,210,60,.15);color:var(--yellow);border:1px solid rgba(255,210,60,.25)}
+.shift-n{background:rgba(167,139,250,.15);color:var(--purple);border:1px solid rgba(167,139,250,.25)}
+
+/* ── ONLINE TABLES STRIP ── */
+.online-strip{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid rgba(34,197,94,.15);border-radius:6px;padding:4px 10px;font-size:10px}
+.os-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 5px var(--green)}
+.os-tbl{font-family:var(--font-mono);font-weight:700;color:var(--green);font-size:10px}
+.os-label{color:var(--ink3)}
+
+/* ── FIREBASE SETUP CARD ── */
+.firebase-setup{background:linear-gradient(135deg,rgba(79,127,255,.08),rgba(184,255,60,.05));border:1.5px solid rgba(79,127,255,.3);border-radius:12px;padding:20px;margin-bottom:16px}
+.fs-title{font-family:var(--font-mono);font-size:16px;font-weight:700;color:var(--accent);margin-bottom:4px}
+.fs-sub{font-size:11px;color:var(--ink3);margin-bottom:16px;line-height:1.7}
+.fs-steps{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.fs-step{background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:12px}
+.fs-step-num{font-family:var(--font-mono);font-size:10px;font-weight:700;color:var(--accent);margin-bottom:4px}
+.fs-step-text{font-size:11px;color:var(--ink2);line-height:1.6}
+.fs-step-text code{font-family:var(--font-mono);font-size:10px;background:rgba(79,127,255,.12);padding:1px 5px;border-radius:3px;color:var(--lime)}
+.fs-inputs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.fs-full{grid-column:1/-1}
+.fs-note{font-size:10px;color:var(--ink3);margin-top:6px;background:var(--card2);border:1px solid var(--border);border-radius:6px;padding:8px 12px;line-height:1.7}
+.fs-note strong{color:var(--yellow)}
+.connected-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.25);border-radius:6px;padding:6px 12px;font-size:11px;font-weight:700;color:var(--green)}
+.fs-db-url{font-family:var(--font-mono);font-size:10px;color:var(--lime);word-break:break-all;background:rgba(184,255,60,.06);border:1px solid rgba(184,255,60,.15);border-radius:4px;padding:4px 8px;margin-top:4px}
+
+/* ── PAGES ── */
+.page{display:none;padding:16px;animation:fadeUp .22s ease}
+.page.active{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.pg-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+.pg-title{font-family:var(--font-mono);font-size:20px;font-weight:700;color:var(--ink);letter-spacing:-0.5px}
+.pg-sub{font-size:10px;color:var(--ink3);letter-spacing:1.5px;text-transform:uppercase;margin-top:2px}
+
+/* ── CARDS ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--sh)}
+.card-hd{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.card-title{font-size:13px;font-weight:700}
+.card-body{padding:16px}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:6px;font-family:var(--font-ui);font-size:12px;font-weight:600;cursor:pointer;transition:all .15s;border:none;white-space:nowrap}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:#6a8fff;box-shadow:0 4px 12px rgba(79,127,255,.4)}
+.btn-lime{background:var(--lime);color:#0c1200;font-weight:800}.btn-lime:hover{background:#ceff60}
+.btn-ghost{background:transparent;color:var(--ink2);border:1px solid var(--border2)}.btn-ghost:hover{background:var(--card2);color:var(--ink)}
+.btn-danger{background:var(--red-d);color:var(--red);border:1px solid rgba(255,77,77,.25)}.btn-danger:hover{background:var(--red);color:#fff}
+.btn-warn{background:var(--yellow-d);color:var(--yellow);border:1px solid rgba(255,210,60,.25)}.btn-warn:hover{background:var(--yellow);color:#000}
+.btn-mrp{background:var(--mrp-d);color:var(--mrp);border:1px solid rgba(244,114,182,.3);font-weight:700}.btn-mrp:hover{background:var(--mrp);color:#fff}
+.btn-green{background:var(--green-d);color:var(--green);border:1px solid rgba(34,197,94,.25);font-weight:700}.btn-green:hover{background:var(--green);color:#000}
+.btn-sm{padding:5px 11px;font-size:11px}.btn-xs{padding:3px 8px;font-size:10px}
+.btn:disabled{opacity:.3;cursor:not-allowed;pointer-events:none}
+
+/* ── UPLOAD PAGE ── */
+.upload-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.upload-zone{border:2px dashed var(--border2);border-radius:var(--r);padding:22px 16px;text-align:center;cursor:pointer;transition:all .2s;background:var(--card2)}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--accent);background:rgba(79,127,255,.05)}
+.uz-icon{font-size:28px;margin-bottom:8px;opacity:.5}
+.uz-hint{font-size:11px;color:var(--ink3);line-height:1.7}
+.uz-hint strong{color:var(--ink2)}
+input[type=file]{display:none}
+.upload-ok{display:none;margin-top:12px;background:var(--green-d);border:1px solid rgba(34,197,94,.2);border-radius:6px;padding:10px 12px;align-items:center;gap:10px}
+.upload-ok.show{display:flex}
+.uo-name{font-size:12px;font-weight:700;color:var(--green)}
+.uo-count{font-size:10px;color:var(--ink3);margin-top:1px}
+.sync-badge{display:inline-flex;align-items:center;gap:4px;font-size:9px;font-weight:700;letter-spacing:.8px;padding:2px 7px;border-radius:3px;background:rgba(34,197,94,.12);color:var(--green);border:1px solid rgba(34,197,94,.2);margin-left:6px}
+
+/* preview */
+.preview-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden;margin-top:12px}
+.pw-hd{padding:10px 15px;border-bottom:1px solid var(--border);background:var(--card2);display:flex;align-items:center;justify-content:space-between}
+.pw-title{font-size:12px;font-weight:700}
+.pw-count{font-size:10px;color:var(--ink3)}
+.tscroll{overflow-x:auto;max-height:260px;overflow-y:auto}
+table{width:100%;border-collapse:collapse}
+thead{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,#1a2040,#131828)}
+th{padding:8px 12px;font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink2);text-align:left;white-space:nowrap;border-bottom:1px solid var(--border)}
+tbody tr{border-bottom:1px solid rgba(34,38,58,.5);transition:background .1s}
+tbody tr:hover{background:rgba(255,255,255,.02)}
+tbody tr:last-child{border-bottom:none}
+td{padding:8px 12px;font-size:11.5px;color:var(--ink2);white-space:nowrap}
+td.td-ean{font-family:var(--font-mono);color:var(--accent);font-size:10px}
+td.td-sku{font-weight:700;color:var(--lime)}
+td.td-ok{color:var(--green);font-weight:700}
+td.td-warn{color:var(--yellow);font-weight:700}
+td.td-fail{color:var(--red);font-weight:700}
+td.td-ts{font-family:var(--font-mono);font-size:10px;color:var(--ink3)}
+td.td-num{font-family:var(--font-mono);font-size:10px;text-align:right}
+td.td-mrp{font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--mrp)}
+.empty-cell{text-align:center!important;padding:28px!important;color:var(--ink3)!important;font-style:italic}
+.sz-badge{display:inline-block;padding:2px 7px;background:rgba(79,127,255,.15);border:1px solid rgba(79,127,255,.25);border-radius:3px;font-size:10px;font-weight:700;color:var(--accent)}
+.po-badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:3px;font-size:10px;font-weight:700;background:rgba(184,255,60,.08);color:var(--lime);border:1px solid rgba(184,255,60,.18)}
+.tbl-circle{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:5px;background:var(--accent);color:#fff;font-family:var(--font-mono);font-size:12px;font-weight:700}
+.rmk-badge{display:inline-block;padding:2px 7px;border-radius:3px;font-size:10px;font-weight:600;background:rgba(255,140,60,.12);color:var(--orange);border:1px solid rgba(255,140,60,.2)}
+.rmk-none{color:var(--ink3);font-size:10px}
+.mrp-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:3px;font-size:10px;font-weight:700;background:var(--mrp-d);color:var(--mrp);border:1px solid rgba(244,114,182,.25)}
+.mrp-missing{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:3px;font-size:10px;font-weight:600;background:rgba(74,80,112,.2);color:var(--ink3);border:1px solid var(--border);cursor:pointer}
+.mrp-missing:hover{border-color:var(--mrp);color:var(--mrp)}
+.cb-col{width:32px;text-align:center!important}
+input[type=checkbox]{accent-color:var(--accent);width:13px;height:13px;cursor:pointer}
+
+/* ── LIVE FEED PANEL ── */
+.live-feed{background:var(--card);border:1px solid rgba(34,197,94,.2);border-radius:var(--r);overflow:hidden;margin-bottom:12px}
+.lf-hd{padding:10px 15px;border-bottom:1px solid rgba(34,197,94,.15);background:rgba(34,197,94,.04);display:flex;align-items:center;justify-content:space-between}
+.lf-title{font-size:12px;font-weight:700;color:var(--green)}
+.lf-items{max-height:160px;overflow-y:auto;padding:8px 0}
+.lf-item{display:flex;align-items:center;gap:8px;padding:5px 14px;font-size:11px;border-bottom:1px solid rgba(34,38,58,.3);animation:lf-in .3s ease}
+@keyframes lf-in{from{background:rgba(34,197,94,.1);padding-left:20px}to{background:transparent;padding-left:14px}}
+.lf-tbl{font-family:var(--font-mono);font-size:10px;font-weight:700;color:var(--lime);flex-shrink:0}
+.lf-time{font-family:var(--font-mono);font-size:9px;color:var(--ink3);flex-shrink:0}
+.lf-ean{font-family:var(--font-mono);font-size:10px;color:var(--accent);flex-shrink:0}
+.lf-sku{color:var(--ink);flex:1}
+.lf-st-ok{color:var(--green);font-size:10px;font-weight:700;flex-shrink:0}
+.lf-st-warn{color:var(--yellow);font-size:10px;font-weight:700;flex-shrink:0}
+.lf-st-fail{color:var(--red);font-size:10px;font-weight:700;flex-shrink:0}
+
+/* ── SCAN LAYOUT ── */
+.scan-layout{display:grid;grid-template-columns:280px 1fr;gap:14px;align-items:start}
+.setup-panel{position:sticky;top:98px}
+.sp-section{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:var(--ink3);margin-bottom:7px}
+.field-group{margin-bottom:11px}
+.field-label{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--ink3);margin-bottom:5px;display:flex;align-items:center;gap:4px}
+.req{color:var(--red)}
+.field-input,.field-select{width:100%;padding:9px 11px;background:var(--card2);border:1.5px solid var(--border);border-radius:6px;font-family:var(--font-mono);font-size:12px;color:var(--ink);outline:none;transition:border-color .15s}
+.field-input:focus,.field-select:focus{border-color:var(--accent)}
+.field-input::placeholder{color:var(--ink3)}
+.field-select{appearance:none;cursor:pointer}
+.sel-wrap{position:relative}.sel-wrap::after{content:'▾';position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--ink3);pointer-events:none;font-size:11px}
+.field-hint{font-size:10px;color:var(--ink3);margin-top:4px}
+.divider{height:1px;background:var(--border);margin:12px 0}
+.tbl-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.tg-cell{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--card2);border:1.5px solid var(--border);border-radius:6px;cursor:pointer;transition:all .15s;position:relative}
+.tg-num{font-family:var(--font-mono);font-size:14px;font-weight:700;line-height:1}
+.tg-lbl{font-size:7.5px;color:var(--ink3);letter-spacing:.5px;margin-top:2px}
+.tg-cell:hover{border-color:var(--accent);background:var(--accent-d)}
+.tg-cell.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.tg-cell.sel .tg-lbl{color:rgba(255,255,255,.6)}
+.tg-cell.locked{background:var(--red-d);border-color:rgba(255,77,77,.3)}
+.tg-cell.locked .tg-num{color:var(--red)}
+.tg-cell.active-me{background:var(--lime-d);border-color:rgba(184,255,60,.4)}
+.tg-cell.active-me .tg-num{color:var(--lime)}
+.tg-cell.online-other{border-color:rgba(34,197,94,.4);background:rgba(34,197,94,.06)}
+.tg-cell.online-other .tg-num{color:var(--green)}
+.lock-ic{position:absolute;top:2px;right:3px;font-size:9px}
+.online-ic{position:absolute;top:2px;left:3px;font-size:7px}
+.val-strip{background:var(--red-d);border:1px solid rgba(255,77,77,.25);border-radius:6px;padding:8px 12px;font-size:11px;color:var(--red);margin-bottom:9px;display:none}
+.val-strip.show{display:block}
+.session-active{display:none;background:var(--lime-d);border:1px solid rgba(184,255,60,.2);border-radius:var(--r);padding:13px 15px;margin-top:11px}
+.session-active.show{display:block}
+.sa-label{font-size:9px;text-transform:uppercase;letter-spacing:2px;color:rgba(184,255,60,.6);margin-bottom:8px}
+.sa-row{display:flex;justify-content:space-between;font-size:11px;padding:3px 0;border-bottom:1px solid rgba(184,255,60,.08)}
+.sa-row:last-of-type{border-bottom:none}
+.sa-key{color:rgba(184,255,60,.5)}
+.sa-val{color:var(--lime);font-weight:700;font-family:var(--font-mono);font-size:11px}
+
+/* ── SCAN RIGHT ── */
+.scan-right{display:flex;flex-direction:column;gap:12px}
+.stats-bar{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:11px 13px}
+.sc-num{font-family:var(--font-mono);font-size:22px;font-weight:700;line-height:1;margin-bottom:2px}
+.sc-lbl{font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:var(--ink3)}
+.c-w{color:var(--ink)}.c-g{color:var(--green)}.c-r{color:var(--red)}.c-y{color:var(--yellow)}.c-a{color:var(--accent)}.c-t{color:var(--teal)}.c-m{color:var(--mrp)}
+
+/* scan box */
+.scan-box{background:var(--card);border:2px solid var(--border);border-radius:var(--r);padding:16px;transition:border-color .25s,box-shadow .25s}
+.scan-box.ready{border-color:var(--accent);box-shadow:0 0 0 3px rgba(79,127,255,.1)}
+.scan-box.hit{border-color:var(--green);box-shadow:0 0 0 4px rgba(34,197,94,.12);animation:pg .4s ease}
+.scan-box.miss{border-color:var(--red);box-shadow:0 0 0 4px rgba(255,77,77,.12);animation:pg .4s ease}
+@keyframes pg{0%{transform:scale(1)}40%{transform:scale(1.005)}100%{transform:scale(1)}}
+.sb-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.sb-title{font-weight:700;font-size:13px}
+.sb-right{display:flex;align-items:center;gap:10px}
+.scan-count-pill{background:var(--lime-d);border:1px solid rgba(184,255,60,.25);border-radius:20px;padding:4px 12px;font-family:var(--font-mono);font-size:12px;font-weight:700;color:var(--lime)}
+.scan-count-pill span{font-size:10px;color:rgba(184,255,60,.6);font-weight:400;margin-left:2px}
+.sb-status{font-size:10px;padding:4px 10px;border-radius:4px;font-weight:600;letter-spacing:.5px}
+.sb-status.idle{background:rgba(74,80,112,.2);color:var(--ink3)}
+.sb-status.live{background:var(--green-d);color:var(--green);border:1px solid rgba(34,197,94,.2)}
+.bc-row{display:flex;gap:8px}
+.bc-input{flex:1;padding:12px 15px;background:var(--card2);border:2px solid var(--border);border-radius:6px;font-family:var(--font-mono);font-size:16px;color:var(--lime);outline:none;letter-spacing:2px;transition:border-color .15s}
+.bc-input:focus{border-color:var(--accent);background:rgba(79,127,255,.04)}
+.bc-input::placeholder{color:var(--ink3);font-size:11px;letter-spacing:.5px}
+.bc-input:disabled{opacity:.3;cursor:not-allowed}
+.bc-btn{padding:0 20px;font-family:var(--font-mono);font-size:13px;font-weight:700;letter-spacing:1px;border-radius:6px;background:var(--accent);color:#fff;border:none;cursor:pointer;transition:all .15s}
+.bc-btn:disabled{opacity:.3;cursor:not-allowed}
+.match-panel{margin-top:12px;border-radius:var(--r);padding:15px;display:none}
+.match-panel.show{display:block;animation:fadeUp .2s}
+.match-panel.ok{background:var(--green-d);border:1px solid rgba(34,197,94,.2)}
+.match-panel.fail{background:var(--red-d);border:1px solid rgba(255,77,77,.2)}
+.match-panel.warn{background:var(--yellow-d);border:1px solid rgba(255,210,60,.2)}
+.mp-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.mp-title{font-size:16px;font-weight:800;font-family:var(--font-mono)}
+.mp-title.ok{color:var(--green)}.mp-title.fail{color:var(--red)}.mp-title.warn{color:var(--yellow)}
+.mp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 18px;margin-bottom:12px}
+.mp-key{font-size:9px;text-transform:uppercase;letter-spacing:1.5px;color:var(--ink3)}
+.mp-val{font-size:12px;font-weight:700;color:var(--ink);margin-top:2px;font-family:var(--font-mono)}
+.mp-mrp-val{font-size:15px;font-weight:800;color:var(--mrp);margin-top:2px;font-family:var(--font-mono)}
+.rmk-row{display:flex;align-items:center;gap:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.06)}
+.rmk-label{font-size:10px;color:var(--ink3);white-space:nowrap}
+.rmk-select{flex:1;padding:7px 10px;background:var(--card2);border:1.5px solid var(--border);border-radius:6px;font-family:var(--font-ui);font-size:12px;color:var(--ink);outline:none;cursor:pointer;appearance:none}
+.rmk-select:focus{border-color:var(--orange)}
+.rmk-save-btn{padding:7px 13px;background:var(--orange-d);color:var(--orange);border:1px solid rgba(255,140,60,.25);border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+.rmk-save-btn:hover{background:var(--orange);color:#fff}
+.mrp-row{display:flex;align-items:center;gap:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.06);margin-top:2px}
+.mrp-row-label{font-size:10px;color:var(--mrp);white-space:nowrap;font-weight:700}
+.mrp-inline-val{font-family:var(--font-mono);font-size:13px;font-weight:700;color:var(--mrp);padding:6px 12px;background:var(--mrp-d);border:1px solid rgba(244,114,182,.25);border-radius:6px;flex:1}
+.mrp-edit-btn{padding:6px 12px;background:var(--mrp-d);color:var(--mrp);border:1px solid rgba(244,114,182,.3);border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap}
+.mrp-edit-btn:hover{background:var(--mrp);color:#fff}
+.sku-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:7px}
+.sku-chip{background:var(--card2);border:1px solid var(--border);border-radius:6px;padding:9px 12px;display:flex;align-items:center;justify-content:space-between}
+.sku-chip-left{flex:1;min-width:0}
+.sku-chip-code{font-family:var(--font-mono);font-size:10px;color:var(--lime)}
+.sku-chip-desc{font-size:9px;color:var(--ink3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sku-chip-mrp{font-size:9px;color:var(--mrp);font-family:var(--font-mono);margin-top:3px;font-weight:700}
+.sku-chip-cnt{font-family:var(--font-mono);font-size:20px;font-weight:700;color:var(--teal);margin-left:8px;flex-shrink:0}
+.scanned-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.sw-hd{padding:11px 15px;border-bottom:1px solid var(--border);background:var(--card2);display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.sw-title{font-weight:700;font-size:13px}
+.sw-pills{display:flex;gap:5px;flex-wrap:wrap}
+.sw-pill{font-size:10px;padding:3px 9px;border-radius:4px;font-weight:600}
+.sp-t{background:rgba(79,127,255,.15);color:var(--accent)}
+.sp-ok{background:var(--green-d);color:var(--green)}
+.sp-fl{background:var(--red-d);color:var(--red)}
+.sp-u{background:var(--teal-d);color:var(--teal)}
+.sw-actions{display:flex;gap:6px;margin-left:auto}
+.del-bar{background:var(--red-d);border:1px solid rgba(255,77,77,.25);border-radius:6px;padding:8px 13px;display:none;align-items:center;gap:10px;margin:8px 15px 0;font-size:12px}
+.del-bar.show{display:flex}
+.scanned-scroll{overflow-x:auto;max-height:420px;overflow-y:auto}
+.row-flash{animation:rf .5s ease}
+@keyframes rf{from{background:rgba(184,255,60,.15)}to{background:transparent}}
+.row-live-flash{animation:rlf .8s ease}
+@keyframes rlf{from{background:rgba(34,197,94,.15)}to{background:transparent}}
+
+/* ── MODALS ── */
+.overlay{display:none;position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.75);backdrop-filter:blur(8px);align-items:center;justify-content:center}
+.overlay.show{display:flex}
+.modal{background:var(--card);border:1px solid var(--border2);border-radius:12px;padding:26px;width:460px;max-width:94vw;box-shadow:var(--sh2);animation:mIn .25s cubic-bezier(.34,1.56,.64,1)}
+@keyframes mIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+.modal-icon{font-size:34px;margin-bottom:10px}
+.modal-title{font-size:19px;font-weight:800;font-family:var(--font-mono);margin-bottom:4px}
+.modal-sub{font-size:11px;color:var(--ink3);margin-bottom:18px;line-height:1.6}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.modal-confirm{background:var(--green-d);border:1px solid rgba(34,197,94,.2);border-radius:8px;padding:14px;display:none;text-align:center}
+.modal-confirm.show{display:block;animation:fadeUp .2s}
+.modal-confirm-icon{font-size:36px;margin-bottom:6px}
+.modal-confirm-msg{font-size:14px;font-weight:700;color:var(--green)}
+.mrp-modal{border:1px solid rgba(244,114,182,.3)!important}
+.mrp-modal .modal-title{color:var(--mrp)}
+.mrp-input-wrap{position:relative;margin:8px 0 4px}
+.mrp-currency{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-family:var(--font-mono);font-size:18px;font-weight:700;color:var(--mrp);pointer-events:none}
+.mrp-big-input{width:100%;padding:14px 14px 14px 34px;background:rgba(244,114,182,.06);border:2px solid rgba(244,114,182,.3);border-radius:8px;font-family:var(--font-mono);font-size:26px;font-weight:700;color:var(--mrp);outline:none;letter-spacing:2px;transition:border-color .15s}
+.mrp-big-input:focus{border-color:var(--mrp);box-shadow:0 0 0 3px rgba(244,114,182,.12)}
+.mrp-sku-info{background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:12px 14px;margin-bottom:14px}
+.mrp-sku-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.mrp-sku-code{font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--lime)}
+.mrp-new-badge{font-size:9px;font-weight:700;letter-spacing:1px;padding:2px 7px;background:rgba(244,114,182,.15);color:var(--mrp);border:1px solid rgba(244,114,182,.3);border-radius:3px;text-transform:uppercase}
+.mrp-sku-desc{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:2px}
+.mrp-sku-meta{font-size:10px;color:var(--ink3)}
+.mrp-hint{font-size:10px;color:var(--ink3);margin-top:6px;line-height:1.6}
+.admin-row{display:grid;grid-template-columns:72px 1fr 60px;gap:8px;align-items:center;background:var(--card2);padding:9px 12px;border-radius:6px;border:1px solid var(--border)}
+.pin-dots{display:flex;gap:10px;justify-content:center;margin:18px 0 4px}
+.pin-dot{width:15px;height:15px;border-radius:50%;border:2px solid var(--border2);transition:all .15s}
+.pin-dot.filled{background:var(--lime);border-color:var(--lime);box-shadow:0 0 8px rgba(184,255,60,.4)}
+.pin-error{color:var(--red);font-size:11px;text-align:center;min-height:15px;margin-top:5px}
+.numpad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:14px}
+.np-btn{padding:13px;background:var(--card2);border:1px solid var(--border);border-radius:7px;font-family:var(--font-mono);font-size:17px;font-weight:700;color:var(--ink);cursor:pointer;transition:all .15s;text-align:center}
+.np-btn:hover{background:var(--border2);border-color:var(--accent)}
+.np-btn:active{transform:scale(.94)}
+.np-del{font-size:13px;color:var(--ink3)}
+.np-ok{background:var(--accent);color:#fff;border-color:var(--accent);font-size:13px;letter-spacing:1px}
+.np-ok:hover{background:#6a8fff}
+
+/* ── DASHBOARD ── */
+.dash-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px;position:relative;overflow:hidden}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.kpi-accent::before{background:var(--accent)}
+.kpi-green::before{background:var(--green)}
+.kpi-red::before{background:var(--red)}
+.kpi-lime::before{background:var(--lime)}
+.kpi-yellow::before{background:var(--yellow)}
+.kpi-teal::before{background:var(--teal)}
+.kpi-mrp::before{background:var(--mrp)}
+.kpi-num{font-family:var(--font-mono);font-size:32px;font-weight:700;line-height:1;margin-bottom:4px}
+.kpi-lbl{font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--ink3)}
+.kpi-sub{font-size:11px;color:var(--ink2);margin-top:4px}
+.dash-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.dash-3col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;margin-bottom:14px}
+.tbl-kpi-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tkpi{background:var(--card2);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px}
+.tkpi-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.tkpi-tbl{font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--lime)}
+.tkpi-row{display:flex;justify-content:space-between;font-size:11px;padding:2px 0}
+.tkpi-key{color:var(--ink3)}
+.tkpi-val{font-weight:700;font-family:var(--font-mono);font-size:11px}
+.bar-chart{display:flex;align-items:flex-end;gap:8px;height:80px;padding-top:8px}
+.bar-col{display:flex;flex-direction:column;align-items:center;flex:1;gap:4px}
+.bar-fill{background:var(--accent);border-radius:3px 3px 0 0;width:100%;min-height:2px;transition:height .6s ease}
+.bar-lbl{font-size:9px;color:var(--ink3);text-align:center}
+.bar-val{font-size:9px;color:var(--ink2);font-family:var(--font-mono)}
+.date-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px}
+.dt-tab{padding:5px 12px;border-radius:4px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--ink3);transition:all .15s}
+.dt-tab:hover{border-color:var(--accent);color:var(--accent)}
+.dt-tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.shift-mini{background:var(--card2);border:1px solid var(--border);border-radius:6px;padding:12px 14px}
+.sm-shift{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+.sm-row{display:flex;justify-content:space-between;font-size:11px;padding:2px 0}
+.sm-key{color:var(--ink3)}.sm-val{font-weight:700;font-family:var(--font-mono)}
+
+/* toast */
+.toast{position:fixed;bottom:18px;right:18px;z-index:500;background:var(--card2);border:1px solid var(--border2);border-radius:var(--r);padding:11px 15px;display:flex;align-items:center;gap:10px;font-size:12px;max-width:340px;transform:translateY(80px);opacity:0;transition:all .3s cubic-bezier(.34,1.56,.64,1);box-shadow:var(--sh2)}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.t-ok{border-left:3px solid var(--green)}.toast.t-err{border-left:3px solid var(--red)}.toast.t-warn{border-left:3px solid var(--yellow)}.toast.t-info{border-left:3px solid var(--accent)}.toast.t-mrp{border-left:3px solid var(--mrp)}.toast.t-live{border-left:3px solid var(--teal)}
+.t-close{margin-left:auto;cursor:pointer;color:var(--ink3);font-size:14px}
+
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+@keyframes mrpPulse{0%{box-shadow:0 0 0 0 rgba(244,114,182,.6)}70%{box-shadow:0 0 0 12px rgba(244,114,182,0)}100%{box-shadow:0 0 0 0 rgba(244,114,182,0)}}
+.mrp-pulse{animation:mrpPulse 1.2s ease 2}
+
+/* po-carton-bar */
+#po-carton-bar{display:none;background:var(--card);border:1px solid rgba(184,255,60,.2);border-radius:var(--r);padding:12px 16px;margin-bottom:0}
+</style>
+</head>
+<body>
+
+<!-- LIVE STATUS BANNER -->
+<div class="live-banner lb-setup" id="liveBanner">
+  <div class="lb-dot"></div>
+  <span id="bannerText">🔥 Firebase not configured — click "Connect Firebase" to enable live sync</span>
+  <button class="btn btn-primary btn-xs" onclick="goPage('connect')" style="margin-left:8px" id="bannerBtn">Connect Firebase →</button>
+</div>
+
+<!-- HEADER -->
+<header class="hdr">
+  <div class="brand">GRN·WMS</div>
+  <div class="brand-sep"></div>
+  <div class="brand-sub">Apparel v6 LIVE</div>
+  <div class="hdr-tabs">
+    <div class="htab" onclick="goPage('connect')" id="tab-connect" style="color:var(--teal)">🔥 Connect</div>
+    <div class="htab active" onclick="goPage('upload')" id="tab-upload">Upload</div>
+    <div class="htab" onclick="goPage('scan')" id="tab-scan">Scan</div>
+    <div class="htab" onclick="goPage('records')" id="tab-records">Records</div>
+    <div class="htab" onclick="goPage('mrpmaster')" id="tab-mrpmaster">MRP Master</div>
+    <div class="htab" onclick="goPage('dashboard')" id="tab-dashboard">Dashboard</div>
+    <div class="htab" onclick="openAdmin()" style="color:var(--orange)">Admin</div>
+  </div>
+  <div class="hdr-right">
+    <div class="online-strip" id="onlineStrip" style="display:none">
+      <div class="os-dot"></div>
+      <span class="os-label">Online:</span>
+      <span class="os-tbl" id="onlineTbls">—</span>
+    </div>
+    <div class="hdr-stat"><span style="color:var(--ink3);font-size:10px">POs:</span><span class="hdr-stat-val" id="hdr-po-cnt">0</span></div>
+    <div class="hdr-stat"><span style="color:var(--ink3);font-size:10px">Scanned:</span><span class="hdr-stat-val" id="hdr-scan-cnt">0</span></div>
+    <div class="hdr-stat"><span style="color:var(--mrp);font-size:10px">MRPs:</span><span class="hdr-stat-val" id="hdr-mrp-cnt" style="color:var(--mrp)">0</span></div>
+    <div class="shift-badge" id="hdr-shift">—</div>
+    <div class="live-pill"><div class="live-dot"></div><span id="clock">--:--:--</span></div>
+  </div>
+</header>
+
+<!-- ════ PAGE: CONNECT ════ -->
+<div class="page active" id="page-connect">
+  <div class="pg-hd">
+    <div><div class="pg-title">🔥 Firebase Live Sync</div><div class="pg-sub">Real-time connectivity across all 10 tables</div></div>
+    <div id="fb-connected-badge" style="display:none" class="connected-badge">✅ Firebase Connected</div>
+  </div>
+  <div class="firebase-setup">
+    <div class="fs-title">Setup in 3 minutes — completely free</div>
+    <div class="fs-sub">Firebase Realtime Database gives all 10 tables WebSocket-based live sync, presence detection, and offline fallback — with zero server setup. The free Spark plan supports up to 100 simultaneous connections and 1GB storage, which is more than enough for warehouse operations.</div>
+    <div class="fs-steps">
+      <div class="fs-step">
+        <div class="fs-step-num">STEP 1</div>
+        <div class="fs-step-text">Go to <code>console.firebase.google.com</code> → Create project → Disable Google Analytics (optional) → Create</div>
+      </div>
+      <div class="fs-step">
+        <div class="fs-step-num">STEP 2</div>
+        <div class="fs-step-text">In your project → Build → <code>Realtime Database</code> → Create Database → Choose region → Start in <strong>Test Mode</strong></div>
+      </div>
+      <div class="fs-step">
+        <div class="fs-step-num">STEP 3</div>
+        <div class="fs-step-text">Project Settings (⚙ icon) → Your Apps → Add App → Web (<code>&lt;/&gt;</code>) → Register app → copy the <code>firebaseConfig</code> object</div>
+      </div>
+      <div class="fs-step">
+        <div class="fs-step-num">STEP 4</div>
+        <div class="fs-step-text">Paste your config values below and click Connect. Share this HTML file with all 10 table devices — they all connect to the same database automatically.</div>
+      </div>
+    </div>
+    <div class="fs-inputs">
+      <div class="field-group">
+        <div class="field-label">Project ID <span class="req">*</span></div>
+        <input class="field-input" id="fb-projectId" placeholder="my-grn-warehouse">
+      </div>
+      <div class="field-group">
+        <div class="field-label">Database URL <span class="req">*</span></div>
+        <input class="field-input" id="fb-dbUrl" placeholder="https://my-grn-warehouse-default-rtdb.firebaseio.com">
+      </div>
+      <div class="field-group">
+        <div class="field-label">API Key <span class="req">*</span></div>
+        <input class="field-input" id="fb-apiKey" placeholder="AIzaSy...">
+      </div>
+      <div class="field-group">
+        <div class="field-label">App ID</div>
+        <input class="field-input" id="fb-appId" placeholder="1:123456789:web:abc...">
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+      <button class="btn btn-primary" style="font-size:13px;font-weight:700;padding:10px 22px" onclick="connectFirebase()">🔥 Connect to Firebase</button>
+      <button class="btn btn-ghost btn-sm" onclick="connectOffline()">📴 Use Offline Only (localStorage)</button>
+      <span id="fb-status-msg" style="font-size:11px;color:var(--ink3)"></span>
+    </div>
+    <div class="fs-note">
+      <strong>⚡ What syncs in real-time:</strong> All scan records · MRP master · PO data · Table presence (who's online)<br>
+      <strong>🔒 Security:</strong> After testing, set Firebase Rules to require authentication, or restrict by IP in the Firebase console<br>
+      <strong>📴 Offline mode:</strong> If Firebase is unreachable, the app falls back to localStorage automatically and syncs when reconnected
+    </div>
+  </div>
+
+  <!-- Live connection status -->
+  <div id="fb-live-status" style="display:none" class="card">
+    <div class="card-hd"><span class="card-title">🟢 Live Connection Status</span></div>
+    <div class="card-body">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px">
+        <div class="stat-card"><div class="sc-num c-g" id="fb-online-count">0</div><div class="sc-lbl">Tables Online</div></div>
+        <div class="stat-card"><div class="sc-num c-a" id="fb-total-scans">0</div><div class="sc-lbl">Total DB Scans</div></div>
+        <div class="stat-card"><div class="sc-num c-m" id="fb-mrp-count">0</div><div class="sc-lbl">MRPs in DB</div></div>
+        <div class="stat-card"><div class="sc-num c-t" id="fb-po-count">0</div><div class="sc-lbl">PO Lines in DB</div></div>
+      </div>
+      <div style="margin-top:12px;font-size:10px;color:var(--ink3)">
+        <div id="fb-db-url-display" class="fs-db-url">—</div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+        <button class="btn btn-ghost btn-sm" onclick="disconnectFirebase()" style="color:var(--red)">🔌 Disconnect</button>
+        <button class="btn btn-ghost btn-sm" onclick="goPage('upload')">→ Upload PO Data</button>
+        <button class="btn btn-lime btn-sm" onclick="goPage('scan')" style="font-weight:800">→ Start Scanning</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ PAGE: UPLOAD ════ -->
+<div class="page" id="page-upload">
+  <div class="pg-hd">
+    <div><div class="pg-title">Upload Master Data</div><div class="pg-sub">PO details &amp; SKU master — synced to all devices when Firebase connected</div></div>
+    <button class="btn btn-ghost btn-sm" onclick="clearAllStorage()" style="color:var(--red)">🗑 Clear All Data</button>
+  </div>
+  <div style="background:rgba(34,197,94,.06);border:1px solid rgba(34,197,94,.15);border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:11px;color:var(--green);display:flex;align-items:center;gap:8px" id="sync-note">
+    <span>💡</span><span id="sync-note-text">Connect Firebase first to sync PO data across all table devices automatically.</span>
+  </div>
+  <div class="upload-grid">
+    <div class="card">
+      <div class="card-hd"><span class="card-title">📋 Bulk PO Details</span><span style="font-size:9px;color:var(--red);font-weight:700;letter-spacing:1px">REQUIRED</span></div>
+      <div class="card-body">
+        <div style="font-size:11px;color:var(--ink3);margin-bottom:10px;line-height:1.7">Columns: <strong style="color:var(--ink2)">PO No. · EAN/Barcode · SKU Code · SKU Desc · Size · PO Qty · Product</strong></div>
+        <div class="upload-zone" id="po-zone" onclick="document.getElementById('po-file').click()">
+          <div class="uz-icon">📂</div>
+          <div class="uz-hint"><strong>Click to browse</strong> or drag &amp; drop<br>CSV / XLS / XLSX</div>
+        </div>
+        <input type="file" id="po-file" accept=".csv,.xlsx,.xls" onchange="uploadFile(this,'po')">
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn btn-ghost btn-sm" onclick="loadSamplePO()">⚡ Sample Data</button>
+          <button class="btn btn-ghost btn-sm" onclick="dlTpl('po')">⬇ Template</button>
+        </div>
+        <div class="upload-ok" id="po-ok">
+          <span style="font-size:18px">✅</span>
+          <div style="flex:1"><div class="uo-name" id="po-name">—</div><div class="uo-count" id="po-cnt">0 records</div></div>
+          <span class="sync-badge" id="po-sync-badge" style="display:none">🔥 SYNCED</span>
+          <button class="btn btn-danger btn-xs" onclick="clearPO()">Clear</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><span class="card-title">🏷️ SKU Master List</span><span style="font-size:9px;color:var(--ink3);font-weight:700;letter-spacing:1px">OPTIONAL</span></div>
+      <div class="card-body">
+        <div style="font-size:11px;color:var(--ink3);margin-bottom:10px;line-height:1.7">Columns: <strong style="color:var(--ink2)">EAN/Barcode · SKU Code · SKU Desc · Size · Product</strong></div>
+        <div class="upload-zone" id="sku-zone" onclick="document.getElementById('sku-file').click()">
+          <div class="uz-icon">📂</div>
+          <div class="uz-hint"><strong>Click to browse</strong> or drag &amp; drop<br>CSV / XLS / XLSX</div>
+        </div>
+        <input type="file" id="sku-file" accept=".csv,.xlsx,.xls" onchange="uploadFile(this,'sku')">
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn btn-ghost btn-sm" onclick="loadSampleSKU()">⚡ Sample Data</button>
+          <button class="btn btn-ghost btn-sm" onclick="dlTpl('sku')">⬇ Template</button>
+        </div>
+        <div class="upload-ok" id="sku-ok">
+          <span style="font-size:18px">✅</span>
+          <div style="flex:1"><div class="uo-name" id="sku-name">—</div><div class="uo-count" id="sku-cnt">0 records</div></div>
+          <span class="sync-badge" id="sku-sync-badge" style="display:none">🔥 SYNCED</span>
+          <button class="btn btn-danger btn-xs" onclick="clearSKU()">Clear</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="preview-wrap" id="po-preview" style="display:none">
+    <div class="pw-hd"><span class="pw-title">📋 PO Data Preview</span><span class="pw-count" id="po-pc"></span></div>
+    <div class="tscroll"><table><thead><tr><th>PO No.</th><th>EAN/Barcode</th><th>SKU Code</th><th>SKU Description</th><th>Size</th><th>PO Qty</th><th>Product</th></tr></thead><tbody id="po-pb"></tbody></table></div>
+  </div>
+  <div style="margin-top:18px;display:flex;gap:10px;align-items:center">
+    <button class="btn btn-primary" style="font-size:13px;font-weight:700;padding:10px 22px" onclick="goScan()">PROCEED TO SCANNING →</button>
+    <span style="font-size:11px;color:var(--ink3)" id="proceed-note">Load PO data first</span>
+  </div>
+</div>
+
+<!-- ════ PAGE: SCAN ════ -->
+<div class="page" id="page-scan">
+  <div class="pg-hd">
+    <div><div class="pg-title">GRN Scanning</div><div class="pg-sub">Select table → fill session → scan barcodes</div></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost btn-sm" onclick="goPage('upload')">← Upload</button>
+      <button class="btn btn-lime btn-sm" onclick="exportCSV()" style="font-weight:800">⬇ Export by PO</button>
+    </div>
+  </div>
+  <!-- Live feed from all tables -->
+  <div class="live-feed" id="liveFeed" style="display:none">
+    <div class="lf-hd">
+      <span class="lf-title">📡 Live Feed — All Tables</span>
+      <span style="font-size:10px;color:var(--ink3)" id="lf-count">0 recent scans</span>
+    </div>
+    <div class="lf-items" id="lfItems"></div>
+  </div>
+  <div class="scan-layout">
+    <div class="setup-panel">
+      <div class="card">
+        <div class="card-hd"><span class="card-title">🔧 Session Setup</span></div>
+        <div class="card-body">
+          <div class="sp-section">Table No. <span class="req">*</span></div>
+          <div class="tbl-grid" id="tblGrid"></div>
+          <div class="field-hint" id="tbl-hint" style="margin-top:6px"></div>
+          <div class="divider"></div>
+          <div class="sp-section">Required Fields</div>
+          <div class="field-group">
+            <div class="field-label">PO No. <span class="req">*</span></div>
+            <input class="field-input" id="selPO" placeholder="Type PO number" autocomplete="off" oninput="onPOChange()" list="po-datalist">
+            <datalist id="po-datalist"></datalist>
+            <div class="field-hint" id="po-sel-hint"></div>
+          </div>
+          <div class="field-group">
+            <div class="field-label">Carton No. <span class="req">*</span></div>
+            <input class="field-input" id="inCarton" placeholder="e.g. CTN-001">
+          </div>
+          <div class="field-group">
+            <div class="field-label">Carton Units <span class="req">*</span></div>
+            <input class="field-input" id="inCUnits" type="number" min="1" placeholder="Total units in carton">
+          </div>
+          <div class="val-strip" id="val-strip">Fill all required fields.</div>
+          <button class="btn btn-primary" style="width:100%;justify-content:center;font-size:13px;font-weight:700;padding:10px" onclick="startSession()">▶ START SESSION</button>
+          <div class="session-active" id="sess-active">
+            <div class="sa-label">● Active Session</div>
+            <div class="sa-row"><span class="sa-key">Table</span><span class="sa-val" id="sa-tbl">—</span></div>
+            <div class="sa-row"><span class="sa-key">PO</span><span class="sa-val" id="sa-po">—</span></div>
+            <div class="sa-row"><span class="sa-key">Carton</span><span class="sa-val" id="sa-ctn">—</span></div>
+            <div class="sa-row"><span class="sa-key">Units</span><span class="sa-val" id="sa-units">—</span></div>
+            <div class="sa-row"><span class="sa-key">Started</span><span class="sa-val" id="sa-start">—</span></div>
+            <div class="sa-row"><span class="sa-key">Shift</span><span class="sa-val" id="sa-shift">—</span></div>
+            <button class="btn btn-danger btn-sm" style="width:100%;justify-content:center;margin-top:10px" onclick="endSession()">⏹ End Session</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="scan-right">
+      <div id="po-carton-bar">
+        <div style="font-size:9px;text-transform:uppercase;letter-spacing:2px;color:var(--lime);margin-bottom:10px;font-weight:700">📦 PO Carton Summary — <span id="pcb-po">—</span></div>
+        <div id="pcb-cartons" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+      </div>
+      <div class="stats-bar">
+        <div class="stat-card"><div class="sc-num c-w" id="st-total">0</div><div class="sc-lbl">Total Scans</div></div>
+        <div class="stat-card"><div class="sc-num c-g" id="st-match">0</div><div class="sc-lbl">Matched</div></div>
+        <div class="stat-card"><div class="sc-num c-r" id="st-miss">0</div><div class="sc-lbl">Mismatch</div></div>
+        <div class="stat-card"><div class="sc-num c-t" id="st-uniq">0</div><div class="sc-lbl">Unique SKUs</div></div>
+        <div class="stat-card"><div class="sc-num c-a" id="st-ctn">0</div><div class="sc-lbl">Cartons</div></div>
+        <div class="stat-card"><div class="sc-num c-m" id="st-mrp-cnt">0</div><div class="sc-lbl">MRPs Set</div></div>
+      </div>
+      <div class="scan-box" id="scanBox">
+        <div class="sb-top">
+          <div class="sb-title">🔍 Barcode / EAN Scanner</div>
+          <div class="sb-right">
+            <div class="scan-count-pill" id="scanCountPill" style="display:none">0 <span>EANs scanned</span></div>
+            <div class="sb-status idle" id="sbStatus">Not Active</div>
+          </div>
+        </div>
+        <div class="bc-row">
+          <input class="bc-input" id="bcInput" placeholder="Scan or type EAN → press Enter…" disabled onkeydown="if(event.key==='Enter')doScan()">
+          <button class="bc-btn" id="bcBtn" onclick="doScan()" disabled>SCAN ↵</button>
+        </div>
+        <div class="match-panel" id="matchPanel"></div>
+      </div>
+      <div class="card" id="skuStripCard" style="display:none">
+        <div class="card-hd"><span class="card-title">📊 Unique SKU Scan Counts</span><span style="font-size:10px;color:var(--ink3)" id="sku-strip-lbl"></span></div>
+        <div class="card-body"><div class="sku-strip" id="skuStrip"></div></div>
+      </div>
+      <div class="del-bar" id="delBar">
+        <span id="del-sel-cnt">0 rows selected</span>
+        <button class="btn btn-danger btn-sm" onclick="deleteSelected()">🗑 Delete Selected</button>
+        <button class="btn btn-ghost btn-sm" onclick="clearSelection()">✕ Cancel</button>
+      </div>
+      <div class="scanned-wrap">
+        <div class="sw-hd">
+          <div class="sw-title">Scanned Records <span style="color:var(--ink3);font-weight:400;font-size:11px" id="cur-tbl-lbl"></span></div>
+          <div class="sw-pills">
+            <span class="sw-pill sp-t">Total: <b id="rec-tot">0</b></span>
+            <span class="sw-pill sp-ok">Match: <b id="rec-ok">0</b></span>
+            <span class="sw-pill sp-fl">Mismatch: <b id="rec-fail">0</b></span>
+            <span class="sw-pill sp-u">Unique SKUs: <b id="rec-uni">0</b></span>
+          </div>
+          <div class="sw-actions">
+            <button class="btn btn-warn btn-sm" onclick="toggleSelectMode()" id="selectModeBtn">☑ Select Rows</button>
+            <button class="btn btn-ghost btn-sm" onclick="clearTableRecords()">Clear All</button>
+            <button class="btn btn-lime btn-sm" onclick="exportCSV()" style="font-weight:800">⬇ Export by PO</button>
+          </div>
+        </div>
+        <div class="scanned-scroll">
+          <table id="scannedTable">
+            <thead><tr>
+              <th class="cb-col" id="th-cb" style="display:none"><input type="checkbox" id="selectAll" onchange="toggleAll(this)"></th>
+              <th>#</th><th>Table</th><th>PO No.</th><th>Carton</th>
+              <th>Date</th><th>Time</th><th>Session Start</th><th>Session End</th><th>Shift</th>
+              <th>EAN / Barcode</th><th>SKU Code</th><th>SKU Description</th><th>Size</th><th>Product</th>
+              <th style="color:var(--mrp)">MRP (₹)</th><th>Status</th><th>Remarks</th>
+            </tr></thead>
+            <tbody id="scannedBody"><tr><td colspan="18" class="empty-cell">No scans yet — start a session</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ PAGE: RECORDS ════ -->
+<div class="page" id="page-records">
+  <div class="pg-hd">
+    <div><div class="pg-title">All Scan Records</div><div class="pg-sub">Full history — all tables, live synced</div></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <button class="btn btn-warn btn-sm" onclick="toggleSelectModeRec()" id="selectModeBtnRec">☑ Select Rows</button>
+      <div style="display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid rgba(184,255,60,.25);border-radius:6px;padding:4px 6px 4px 10px">
+        <span style="font-size:10px;color:var(--lime);font-weight:700;white-space:nowrap">⬇ PO:</span>
+        <input id="exportPOInput" class="field-input" placeholder="Type PO No…" autocomplete="off" list="export-po-datalist" oninput="onExportPOType()" onkeydown="if(event.key==='Enter')exportSelectedPO()" style="width:170px;padding:5px 10px;font-size:11px;font-family:var(--font-mono)">
+        <datalist id="export-po-datalist"></datalist>
+        <span id="exportPOHint" style="font-size:9px;min-width:60px"></span>
+        <button class="btn btn-lime btn-sm" onclick="exportSelectedPO()" style="font-weight:800;padding:5px 13px">⬇ Export CSV</button>
+      </div>
+    </div>
+  </div>
+  <div class="date-tabs" id="dateTabs"></div>
+  <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;align-items:center">
+    <div class="dt-tab active" onclick="shiftFilter('all',this)">All Shifts</div>
+    <div class="dt-tab" onclick="shiftFilter('Day',this)">☀️ Day</div>
+    <div class="dt-tab" onclick="shiftFilter('Night',this)">🌙 Night</div>
+    <div style="margin-left:12px;display:flex;align-items:center;gap:6px">
+      <input id="recPOFilter" class="field-input" placeholder="Filter PO…" oninput="renderRecordsPage()" list="rec-po-datalist" style="width:180px;padding:5px 10px;font-size:11px">
+      <datalist id="rec-po-datalist"></datalist>
+      <button class="btn btn-ghost btn-xs" onclick="document.getElementById('recPOFilter').value='';renderRecordsPage()">✕</button>
+    </div>
+  </div>
+  <div class="del-bar" id="delBarRec">
+    <span id="del-sel-cnt-rec">0 rows selected</span>
+    <button class="btn btn-danger btn-sm" onclick="deleteSelectedRec()">🗑 Delete Selected</button>
+    <button class="btn btn-ghost btn-sm" onclick="clearSelectionRec()">✕ Cancel</button>
+  </div>
+  <div class="preview-wrap" style="margin-top:10px">
+    <div class="pw-hd"><span class="pw-title">Scan History</span><span class="pw-count" id="rec-cnt"></span></div>
+    <div class="tscroll" style="max-height:500px">
+      <table><thead><tr>
+        <th class="cb-col" id="th-cb-rec" style="display:none"><input type="checkbox" id="selectAllRec" onchange="toggleAllRec(this)"></th>
+        <th>#</th><th>Table</th><th>PO No.</th><th>Carton</th><th>Date</th><th>Time</th>
+        <th>Session Start</th><th>Session End</th><th>Shift</th>
+        <th>EAN / Barcode</th><th>SKU Code</th><th>SKU Description</th><th>Size</th><th>Product</th>
+        <th style="color:var(--mrp)">MRP (₹)</th><th>Status</th><th>Remarks</th>
+      </tr></thead>
+      <tbody id="recBody"><tr><td colspan="18" class="empty-cell">No records</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ════ PAGE: MRP MASTER ════ -->
+<div class="page" id="page-mrpmaster">
+  <div class="pg-hd">
+    <div><div class="pg-title">MRP Master</div><div class="pg-sub">All SKU descriptions with assigned MRP values</div></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-mrp btn-sm" onclick="openMRPModal(null,true)">＋ Add MRP</button>
+      <button class="btn btn-lime btn-sm" onclick="exportMRPMaster()" style="font-weight:800">⬇ Export MRP List</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-hd">
+      <span class="card-title" style="color:var(--mrp)">💰 SKU MRP Registry</span>
+      <span style="font-size:10px;color:var(--ink3)" id="mrp-master-count">0 entries</span>
+    </div>
+    <div class="tscroll" style="max-height:600px">
+      <table><thead><tr>
+        <th>#</th><th>SKU Description</th><th>SKU Code</th><th>EAN / Barcode</th>
+        <th>Size</th><th>Product</th><th style="color:var(--mrp)">MRP (₹)</th><th>Set On</th><th>Actions</th>
+      </tr></thead>
+      <tbody id="mrpMasterBody"><tr><td colspan="9" class="empty-cell">No MRPs set yet</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ════ PAGE: DASHBOARD ════ -->
+<div class="page" id="page-dashboard">
+  <div class="pg-hd">
+    <div><div class="pg-title">Dashboard &amp; KPIs</div><div class="pg-sub">Live · Date-wise · Shift-wise · Table-wise</div></div>
+    <button class="btn btn-lime btn-sm" onclick="renderDashboard()" style="font-weight:800">↻ Refresh</button>
+  </div>
+  <div class="date-tabs" id="dashDateTabs"></div>
+  <div class="dash-grid" id="dashKpis"></div>
+  <div class="dash-3col" id="dashShifts"></div>
+  <div class="card" style="margin-bottom:12px">
+    <div class="card-hd"><span class="card-title">📊 Per-Table KPIs</span></div>
+    <div class="card-body"><div class="tbl-kpi-grid" id="dashTableKpi"></div></div>
+  </div>
+  <div class="dash-row">
+    <div class="card">
+      <div class="card-hd"><span class="card-title">📈 Scans by Table</span></div>
+      <div class="card-body"><div class="bar-chart" id="barByTable"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><span class="card-title">📦 Top SKUs Scanned</span></div>
+      <div class="card-body" id="topSkus" style="display:flex;flex-direction:column;gap:5px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ MODALS ════ -->
+<!-- Upload confirm modal -->
+<div class="overlay" id="uploadConfirmOverlay">
+  <div class="modal" style="text-align:center">
+    <div class="modal-icon" id="uc-icon">📋</div>
+    <div class="modal-title" id="uc-title">Confirm Upload</div>
+    <div class="modal-sub" id="uc-sub">Review and confirm the uploaded data.</div>
+    <div style="background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:14px;text-align:left;margin-bottom:4px" id="uc-details"></div>
+    <div class="modal-confirm" id="uc-confirm">
+      <div class="modal-confirm-icon">✅</div>
+      <div class="modal-confirm-msg" id="uc-confirm-msg">Data confirmed and saved!</div>
+    </div>
+    <div class="modal-actions" id="uc-actions">
+      <button class="btn btn-ghost" onclick="cancelUpload()">✕ Cancel</button>
+      <button class="btn btn-primary" onclick="confirmUpload()" id="uc-confirm-btn">✓ Confirm &amp; Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- MRP Modal -->
+<div class="overlay" id="mrpOverlay">
+  <div class="modal mrp-modal" style="max-width:420px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+      <div>
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:2px;color:var(--mrp);margin-bottom:4px">💰 New SKU Detected</div>
+        <div class="modal-title" style="margin-bottom:0">Enter Barcode MRP</div>
+      </div>
+      <div style="font-size:32px">🏷️</div>
+    </div>
+    <div class="mrp-sku-info" id="mrp-sku-info"></div>
+    <div class="mrp-input-wrap">
+      <span class="mrp-currency">₹</span>
+      <input class="mrp-big-input" id="mrpInput" type="number" min="0" step="0.01" placeholder="0.00" onkeydown="if(event.key==='Enter')saveMRP()">
+    </div>
+    <div class="mrp-hint" id="mrp-hint"></div>
+    <div class="modal-actions" style="margin-top:14px">
+      <button class="btn btn-ghost" onclick="skipMRP()">Skip for Now</button>
+      <button class="btn btn-mrp" style="font-size:13px;padding:9px 20px" onclick="saveMRP()">💾 Save MRP</button>
+    </div>
+  </div>
+</div>
+
+<!-- Remarks modal -->
+<div class="overlay" id="remarkOverlay">
+  <div class="modal">
+    <div class="modal-icon">🏷️</div>
+    <div class="modal-title">Add Remark</div>
+    <div class="modal-sub" id="rmk-sub">Select a remark for this scan record.</div>
+    <div class="field-group">
+      <div class="field-label">Remark</div>
+      <div class="sel-wrap"><select class="field-select" id="rmkSelect">
+        <option value="">— No Remark —</option>
+        <option value="Wrong Barcode">Wrong Barcode</option>
+        <option value="Damaged Barcode">Damaged Barcode</option>
+        <option value="SKU does not belong to PO">SKU does not belong to PO</option>
+        <option value="Barcode Missing">Barcode Missing</option>
+      </select></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeRemarkModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveRemark()">Save Remark</button>
+    </div>
+  </div>
+</div>
+
+<!-- Admin -->
+<div class="overlay" id="adminOverlay">
+  <div class="modal" style="width:92vw;max-width:1100px">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div><div class="modal-icon" style="font-size:22px;margin-bottom:4px">⚙️</div><div class="modal-title" style="font-size:17px">Admin Panel</div></div>
+      <div style="display:flex;gap:4px;background:var(--card2);border:1px solid var(--border);border-radius:var(--r);padding:3px">
+        <div class="htab active" id="adm-tab-pw" onclick="admTab('pw')" style="font-size:10px;padding:5px 12px">🔒 Table PINs</div>
+        <div class="htab" id="adm-tab-all" onclick="admTab('all')" style="font-size:10px;padding:5px 12px">📋 All Records</div>
+        <div class="htab" id="adm-tab-export" onclick="admTab('export')" style="font-size:10px;padding:5px 12px">⬇ Export</div>
+      </div>
+    </div>
+    <div id="adm-panel-pw">
+      <div style="font-size:11px;color:var(--ink3);margin-bottom:10px">Set 4-digit PINs for each table. Leave blank = no password.</div>
+      <div id="adminBody" style="max-height:320px;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+    </div>
+    <div id="adm-panel-all" style="display:none">
+      <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;align-items:center">
+        <select id="adm-tbl-filter" class="field-select" style="width:130px;padding:5px 10px;font-size:11px" onchange="renderAdminAllRecords()">
+          <option value="all">All Tables</option>
+        </select>
+        <input id="adm-po-filter" class="field-input" placeholder="PO No…" style="width:160px;padding:5px 10px;font-size:11px" oninput="renderAdminAllRecords()">
+        <span style="font-size:10px;font-family:var(--font-mono);color:var(--lime);margin-left:auto" id="adm-rec-count">0 records</span>
+      </div>
+      <div style="overflow-x:auto;max-height:420px;overflow-y:auto">
+        <table><thead><tr>
+          <th>#</th><th>Table</th><th>PO No.</th><th>Carton</th><th>Date</th><th>Time</th>
+          <th>Shift</th><th>EAN / Barcode</th><th>SKU Code</th><th>SKU Description</th>
+          <th>Size</th><th>Status</th><th>MRP (₹)</th><th>Remarks</th>
+        </tr></thead>
+        <tbody id="admAllBody"><tr><td colspan="14" class="empty-cell">No records</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+    <div id="adm-panel-export" style="display:none">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:14px;display:flex;align-items:center;justify-content:space-between">
+          <div><div style="font-weight:700;font-size:13px">PO-wise CSV Export</div><div style="font-size:11px;color:var(--ink3);margin-top:2px">One file per PO · All scan fields included</div></div>
+          <button class="btn btn-lime" onclick="goPage('records');closeAdmin()">⬇ Select PO &amp; Export</button>
+        </div>
+        <div style="background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:14px;display:flex;align-items:center;justify-content:space-between">
+          <div><div style="font-weight:700;font-size:13px">Full Combined Export</div><div style="font-size:11px;color:var(--ink3);margin-top:2px">All records in one CSV</div></div>
+          <button class="btn btn-ghost" onclick="exportAllCSV();closeAdmin()">⬇ Export All</button>
+        </div>
+        <div style="background:var(--card2);border:1px solid var(--border);border-radius:8px;padding:14px;display:flex;align-items:center;justify-content:space-between">
+          <div><div style="font-weight:700;font-size:13px">MRP Master Export</div></div>
+          <button class="btn btn-mrp" onclick="exportMRPMaster();closeAdmin()">⬇ Export MRP</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeAdmin()">Close</button>
+      <button class="btn btn-primary" id="adm-save-btn" onclick="saveAdminPws()">💾 Save Passwords</button>
+    </div>
+  </div>
+</div>
+
+<!-- PIN modal -->
+<div class="overlay" id="pwOverlay">
+  <div class="modal" style="text-align:center;max-width:340px">
+    <div class="modal-icon">🔒</div>
+    <div class="modal-title" id="pw-modal-title">Table — Locked</div>
+    <div class="modal-sub" id="pw-modal-sub">Enter 4-digit PIN</div>
+    <div class="pin-dots" id="pinDots">
+      <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+    </div>
+    <div class="pin-error" id="pinError"></div>
+    <div class="numpad">
+      <div class="np-btn" onclick="pp('1')">1</div><div class="np-btn" onclick="pp('2')">2</div><div class="np-btn" onclick="pp('3')">3</div>
+      <div class="np-btn" onclick="pp('4')">4</div><div class="np-btn" onclick="pp('5')">5</div><div class="np-btn" onclick="pp('6')">6</div>
+      <div class="np-btn" onclick="pp('7')">7</div><div class="np-btn" onclick="pp('8')">8</div><div class="np-btn" onclick="pp('9')">9</div>
+      <div class="np-del np-btn" onclick="pd()">⌫</div><div class="np-btn" onclick="pp('0')">0</div><div class="np-btn np-ok" onclick="ps()">ENTER</div>
+    </div>
+    <div class="modal-actions"><button class="btn btn-ghost btn-sm" onclick="closePW()">Cancel</button></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"><span id="t-icon">✅</span><span id="t-msg">Done</span><span class="t-close" onclick="hideToast()">✕</span></div>
+
+<script>
+// ═══════════════════════════════════════════════════
+// FIREBASE INTEGRATION LAYER
+// ═══════════════════════════════════════════════════
+const FIREBASE_SDK = 'https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js';
+const FIREBASE_DB_SDK = 'https://www.gstatic.com/firebasejs/9.22.2/firebase-database-compat.js';
+
+let db = null;
+let fbConfig = null;
+let fbConnected = false;
+let myDeviceId = 'dev_' + Math.random().toString(36).slice(2,8);
+let onlineTablesPresence = {};
+let liveListeners = {};
+
+// ── Load Firebase SDK dynamically
+async function loadFirebaseSDK() {
+  if (window.firebase) return true;
+  try {
+    await loadScript(FIREBASE_SDK);
+    await loadScript(FIREBASE_DB_SDK);
+    return true;
+  } catch(e) {
+    console.error('Firebase SDK load failed:', e);
+    return false;
+  }
+}
+function loadScript(src) {
+  return new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = res; s.onerror = rej;
+    document.head.appendChild(s);
+  });
+}
+
+async function connectFirebase() {
+  const projectId = document.getElementById('fb-projectId').value.trim();
+  const databaseURL = document.getElementById('fb-dbUrl').value.trim();
+  const apiKey = document.getElementById('fb-apiKey').value.trim();
+  const appId = document.getElementById('fb-appId').value.trim();
+
+  if (!projectId || !databaseURL || !apiKey) {
+    toast('Fill in Project ID, Database URL, and API Key', 'err');
+    return;
+  }
+
+  setBanner('connecting', '⏳ Connecting to Firebase…');
+  document.getElementById('fb-status-msg').textContent = 'Loading Firebase SDK…';
+
+  const loaded = await loadFirebaseSDK();
+  if (!loaded) {
+    setBanner('offline', '❌ Failed to load Firebase SDK — check internet connection');
+    document.getElementById('fb-status-msg').textContent = 'SDK load failed';
+    return;
+  }
+
+  try {
+    fbConfig = { apiKey, projectId, databaseURL, appId: appId || '1:0:web:0' };
+    // Delete existing app if any
+    try { firebase.app().delete(); } catch(e) {}
+    firebase.initializeApp(fbConfig);
+    db = firebase.database();
+
+    // Test connection with a small write
+    const testRef = db.ref('.info/connected');
+    await new Promise((res, rej) => {
+      const timeout = setTimeout(() => rej(new Error('Connection timeout')), 8000);
+      testRef.once('value', snap => {
+        clearTimeout(timeout);
+        res(snap.val());
+      });
+    });
+
+    fbConnected = true;
+    LS.save('fbConfig', fbConfig);
+    setBanner('connected', '🔥 Firebase connected — all tables syncing live');
+    document.getElementById('fb-connected-badge').style.display = 'flex';
+    document.getElementById('fb-live-status').style.display = 'block';
+    document.getElementById('fb-db-url-display').textContent = databaseURL;
+    document.getElementById('fb-status-msg').textContent = '';
+    document.getElementById('sync-note-text').textContent = '🔥 Firebase connected — PO data will sync to all table devices automatically.';
+    document.getElementById('po-sync-badge').style.display = '';
+
+    setupFirebaseListeners();
+    registerPresence();
+    syncLocalToFirebase();
+    updateConnectStats();
+    toast('🔥 Firebase connected! All 10 tables will sync automatically.', 'live');
+    buildTableGrid();
+  } catch(e) {
+    fbConnected = false; db = null;
+    setBanner('offline', '❌ Firebase connection failed — ' + e.message);
+    document.getElementById('fb-status-msg').textContent = 'Error: ' + e.message;
+    toast('Firebase connection failed: ' + e.message, 'err');
+  }
+}
+
+function connectOffline() {
+  setBanner('offline', '📴 Offline mode — data saved locally only, no cross-device sync');
+  LS.remove('fbConfig');
+  toast('Running in offline mode — localStorage only', 'warn');
+}
+
+function disconnectFirebase() {
+  if (db) { try { db.app.delete(); } catch(e) {} db = null; }
+  fbConnected = false; fbConfig = null;
+  LS.remove('fbConfig');
+  Object.values(liveListeners).forEach(fn => { try { fn(); } catch(e) {} });
+  liveListeners = {};
+  onlineTablesPresence = {};
+  setBanner('setup', '🔥 Firebase disconnected — click "Connect Firebase" to reconnect');
+  document.getElementById('fb-connected-badge').style.display = 'none';
+  document.getElementById('fb-live-status').style.display = 'none';
+  document.getElementById('onlineStrip').style.display = 'none';
+  buildTableGrid();
+  toast('Disconnected from Firebase', 'warn');
+}
+
+function setBanner(type, msg) {
+  const b = document.getElementById('liveBanner');
+  b.className = 'live-banner lb-' + (type === 'connected' ? 'connected' : type === 'connecting' ? 'connecting' : type === 'offline' ? 'offline' : 'setup');
+  const btn = document.getElementById('bannerBtn');
+  if (type === 'connected') {
+    document.getElementById('bannerText').textContent = msg;
+    btn.style.display = 'none';
+  } else {
+    document.getElementById('bannerText').textContent = msg;
+    btn.style.display = type === 'setup' || type === 'offline' ? '' : 'none';
+    btn.textContent = type === 'setup' ? 'Connect Firebase →' : 'Retry →';
+  }
+}
+
+// ── Firebase Listeners (real-time sync)
+function setupFirebaseListeners() {
+  if (!db) return;
+
+  // 1. Scanned records — real-time listener
+  const scansRef = db.ref('scans');
+  const scansHandler = scansRef.on('value', snap => {
+    const fbData = snap.val() || {};
+    const fbRecords = Object.values(fbData);
+    // Merge: update/add any records from Firebase that we don't have locally
+    fbRecords.forEach(r => {
+      const idx = scannedAll.findIndex(x => x.id === r.id);
+      if (idx === -1) {
+        scannedAll.unshift(r);
+        flashLiveFeed(r);
+      } else {
+        // update remark or sessionEnd if changed
+        if (scannedAll[idx].remark !== r.remark || scannedAll[idx].sessionEnd !== r.sessionEnd) {
+          scannedAll[idx] = r;
+        }
+      }
+    });
+    // Remove locally deleted records (not in Firebase)
+    const fbIds = new Set(fbRecords.map(r => r.id));
+    scannedAll = scannedAll.filter(r => fbIds.has(r.id));
+    LS.save('scanned', scannedAll);
+    renderScannedTable();
+    renderSKUStrip();
+    updateStats();
+    updateHeaderStats();
+    updateConnectStats();
+    if (document.getElementById('page-records').classList.contains('active')) renderRecordsPage();
+    if (document.getElementById('page-dashboard').classList.contains('active')) renderDashboard();
+  });
+  liveListeners['scans'] = () => scansRef.off('value', scansHandler);
+
+  // 2. MRP Master — real-time listener
+  const mrpRef = db.ref('mrpMaster');
+  const mrpHandler = mrpRef.on('value', snap => {
+    const fbMRP = snap.val() || {};
+    // Merge remote MRP into local
+    Object.entries(fbMRP).forEach(([k, v]) => {
+      if (!mrpMaster[k]) mrpMaster[k] = v;
+    });
+    LS.save('mrp', mrpMaster);
+    updateHeaderStats();
+    updateConnectStats();
+    if (document.getElementById('page-mrpmaster').classList.contains('active')) renderMRPMaster();
+  });
+  liveListeners['mrp'] = () => mrpRef.off('value', mrpHandler);
+
+  // 3. PO Data — real-time listener (for devices that didn't upload)
+  const poRef = db.ref('poData');
+  const poHandler = poRef.on('value', snap => {
+    const fbPO = snap.val();
+    if (fbPO && fbPO.length && (!poData.length || fbPO.length > poData.length)) {
+      poData = fbPO;
+      LS.save('po', poData);
+      document.getElementById('po-name').textContent = '🔥 Synced from Firebase';
+      document.getElementById('po-cnt').textContent = poData.length + ' records · ' + [...new Set(poData.map(r=>r.poNo))].length + ' POs';
+      document.getElementById('po-ok').classList.add('show');
+      renderPOPreview(); refreshPODropdown();
+      document.getElementById('proceed-note').textContent = '✓ ' + poData.length + ' records synced from Firebase';
+      updateHeaderStats();
+      updateConnectStats();
+      toast('📥 PO data synced from Firebase (' + poData.length + ' records)', 'live');
+    }
+  });
+  liveListeners['po'] = () => poRef.off('value', poHandler);
+
+  // 4. Presence — which tables are online
+  const presRef = db.ref('presence');
+  presRef.on('value', snap => {
+    onlineTablesPresence = snap.val() || {};
+    updateOnlineStrip();
+    buildTableGrid();
+  });
+  liveListeners['presence'] = () => presRef.off();
+}
+
+// ── Register this device's presence
+function registerPresence() {
+  if (!db || !session) return;
+  const ref = db.ref('presence/' + myDeviceId);
+  ref.set({ tbl: session.tbl, po: session.po, ts: Date.now(), device: myDeviceId });
+  ref.onDisconnect().remove();
+}
+function unregisterPresence() {
+  if (!db) return;
+  db.ref('presence/' + myDeviceId).remove();
+}
+
+function updateOnlineStrip() {
+  const entries = Object.values(onlineTablesPresence);
+  const strip = document.getElementById('onlineStrip');
+  if (!entries.length) { strip.style.display = 'none'; return; }
+  strip.style.display = 'flex';
+  document.getElementById('onlineTbls').textContent = entries.map(e => 'T' + e.tbl).join(', ');
+  document.getElementById('fb-online-count').textContent = entries.length;
+}
+
+// ── Sync local data to Firebase on connect
+function syncLocalToFirebase() {
+  if (!db) return;
+  // Push existing local scans
+  if (scannedAll.length) {
+    const batch = {};
+    scannedAll.forEach(r => { batch[r.id] = r; });
+    db.ref('scans').update(batch);
+  }
+  // Push MRP master
+  if (Object.keys(mrpMaster).length) db.ref('mrpMaster').update(mrpMaster);
+  // Push PO data
+  if (poData.length) db.ref('poData').set(poData);
+}
+
+// ── Write a single scan record to Firebase
+function fbWriteScan(record) {
+  if (!db) return;
+  db.ref('scans/' + record.id).set(record);
+}
+function fbUpdateScan(id, update) {
+  if (!db) return;
+  db.ref('scans/' + id).update(update);
+}
+function fbDeleteScan(id) {
+  if (!db) return;
+  db.ref('scans/' + id).remove();
+}
+function fbWriteMRP(key, val) {
+  if (!db) return;
+  // Encode key (Firebase doesn't allow dots/slashes in keys)
+  const safeKey = key.replace(/[.#$/[\]]/g, '_');
+  db.ref('mrpMaster/' + safeKey).set(val);
+}
+function fbDeleteMRP(key) {
+  if (!db) return;
+  const safeKey = key.replace(/[.#$/[\]]/g, '_');
+  db.ref('mrpMaster/' + safeKey).remove();
+}
+
+// ── Live feed flash
+function flashLiveFeed(rec) {
+  if (!fbConnected) return;
+  const feed = document.getElementById('liveFeed');
+  const items = document.getElementById('lfItems');
+  if (rec.tbl === (session ? session.tbl : -1)) return; // don't show own scans in live feed
+  feed.style.display = 'block';
+  const stCls = rec.status === 'Matched' ? 'lf-st-ok' : rec.status === 'PO Mismatch' ? 'lf-st-warn' : 'lf-st-fail';
+  const item = document.createElement('div');
+  item.className = 'lf-item';
+  item.innerHTML = `<span class="lf-tbl">T${rec.tbl}</span><span class="lf-time">${rec.time}</span><span class="lf-ean">${rec.ean}</span><span class="lf-sku">${rec.skuCode} · ${rec.size}</span><span class="${stCls}">${rec.status}</span>`;
+  items.prepend(item);
+  // Keep max 30 items
+  while (items.children.length > 30) items.removeChild(items.lastChild);
+  document.getElementById('lf-count').textContent = items.children.length + ' recent scans';
+}
+
+function updateConnectStats() {
+  if (!fbConnected) return;
+  document.getElementById('fb-total-scans').textContent = scannedAll.length;
+  document.getElementById('fb-mrp-count').textContent = Object.keys(mrpMaster).length;
+  document.getElementById('fb-po-count').textContent = poData.length;
+}
+
+// ══════════════════════════════════════════════
+// CONSTANTS & STATE
+// ══════════════════════════════════════════════
+const TOTAL_TABLES = 10;
+
+let poData=[], skuMaster=[], scannedAll=[];
+let mrpMaster={};
+let tablePWs={}, tableUnlocked={};
+let session=null, selectedTable=null;
+let selectModeOn=false;
+let dateFilter='all', shiftFilterVal='all';
+let dashDateFilt='all';
+let pendingUpload=null;
+let remarkRecId=null;
+let mrpModalContext=null;
+let mrpPendingCb=null;
+
+// ══════════════════════════════════════════════
+// LOCAL STORAGE
+// ══════════════════════════════════════════════
+const LS = {
+  save(k,v){try{localStorage.setItem('grnwms_'+k,JSON.stringify(v));}catch(e){}},
+  load(k,d=null){try{const v=localStorage.getItem('grnwms_'+k);return v?JSON.parse(v):d;}catch(e){return d;}},
+  remove(k){try{localStorage.removeItem('grnwms_'+k);}catch(e){}}
+};
+function saveAll(){
+  LS.save('po',poData); LS.save('sku',skuMaster);
+  LS.save('scanned',scannedAll); LS.save('pws',tablePWs);
+  LS.save('mrp',mrpMaster); LS.save('unlocked',tableUnlocked);
+}
+function loadAll(){
+  poData=LS.load('po',[]); skuMaster=LS.load('sku',[]);
+  scannedAll=LS.load('scanned',[]); tablePWs=LS.load('pws',{});
+  mrpMaster=LS.load('mrp',{});
+  const su=LS.load('unlocked',{});
+  for(let i=1;i<=TOTAL_TABLES;i++){
+    if(!tablePWs[i])tablePWs[i]='';
+    tableUnlocked[i]=tablePWs[i]?!!(su[i]):true;
+  }
+  scannedAll.forEach((r,i)=>{if(!r.id)r.id='r'+Date.now()+i;});
+  // Try auto-reconnect Firebase
+  const saved=LS.load('fbConfig',null);
+  if(saved){
+    document.getElementById('fb-projectId').value=saved.projectId||'';
+    document.getElementById('fb-dbUrl').value=saved.databaseURL||'';
+    document.getElementById('fb-apiKey').value=saved.apiKey||'';
+    document.getElementById('fb-appId').value=saved.appId||'';
+    connectFirebase();
+  }
+}
+function clearAllStorage(){
+  if(!confirm('Clear ALL saved data? This cannot be undone.')) return;
+  unregisterPresence();
+  localStorage.clear();
+  poData=[]; skuMaster=[]; scannedAll=[]; mrpMaster={};
+  initUI(); toast('All data cleared','warn');
+}
+
+function mrpKey(d){ return (d||'').toLowerCase().trim(); }
+
+// ══════════════════════════════════════════════
+// CLOCK
+// ══════════════════════════════════════════════
+function currentShift(){const h=new Date().getHours(),m=new Date().getMinutes(),mins=h*60+m;return(mins>=9*60&&mins<18*60)?'Day':'Night';}
+function shiftClass(s){return s==='Day'?'shift-d':'shift-n';}
+function updateClock(){
+  const now=new Date();
+  document.getElementById('clock').textContent=now.toLocaleTimeString('en-IN',{hour12:false});
+  const sh=currentShift(),sel=document.getElementById('hdr-shift');
+  sel.textContent=sh; sel.className='shift-badge '+shiftClass(sh);
+}
+setInterval(updateClock,1000); updateClock();
+function nowDt(){const n=new Date();return{date:n.toLocaleDateString('en-IN',{day:'2-digit',month:'2-digit',year:'numeric'}),time:n.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}),shift:currentShift(),ts:n.getTime()};}
+
+// ══════════════════════════════════════════════
+// PAGE NAV
+// ══════════════════════════════════════════════
+function goPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  const map={connect:0,upload:1,scan:2,records:3,mrpmaster:4,dashboard:5};
+  document.querySelectorAll('.htab').forEach((t,i)=>t.classList.toggle('active',i===map[id]));
+  if(id==='records') renderRecordsPage();
+  if(id==='dashboard') renderDashboard();
+  if(id==='mrpmaster') renderMRPMaster();
+  updateHeaderStats();
+}
+function goScan(){
+  if(!poData.length){toast('Load PO data first','err');return;}
+  goPage('scan'); buildTableGrid(); refreshPODropdown();
+}
+function updateHeaderStats(){
+  document.getElementById('hdr-po-cnt').textContent=[...new Set(poData.map(r=>r.poNo))].length;
+  document.getElementById('hdr-scan-cnt').textContent=scannedAll.length;
+  document.getElementById('hdr-mrp-cnt').textContent=Object.keys(mrpMaster).length;
+}
+
+// ══════════════════════════════════════════════
+// SAMPLE DATA
+// ══════════════════════════════════════════════
+function loadSamplePO(){
+  const data=[
+    {poNo:'PO-2026-001',ean:'8906044112310',skuCode:'TT-TOP-001',skuDesc:'Linen Wrap Blouse',size:'XS',poQty:24,product:'Tops'},
+    {poNo:'PO-2026-001',ean:'8906044112311',skuCode:'TT-TOP-001',skuDesc:'Linen Wrap Blouse',size:'S',poQty:48,product:'Tops'},
+    {poNo:'PO-2026-001',ean:'8906044112312',skuCode:'TT-TOP-001',skuDesc:'Linen Wrap Blouse',size:'M',poQty:52,product:'Tops'},
+    {poNo:'PO-2026-001',ean:'8906044112313',skuCode:'TT-TOP-001',skuDesc:'Linen Wrap Blouse',size:'L',poQty:36,product:'Tops'},
+    {poNo:'PO-2026-001',ean:'8906044223410',skuCode:'TT-BTM-007',skuDesc:'Palazzo Trousers',size:'S',poQty:20,product:'Bottoms'},
+    {poNo:'PO-2026-001',ean:'8906044223411',skuCode:'TT-BTM-007',skuDesc:'Palazzo Trousers',size:'M',poQty:36,product:'Bottoms'},
+    {poNo:'PO-2026-002',ean:'8906044334510',skuCode:'TT-ETH-015',skuDesc:'Embroidered Kurta',size:'S',poQty:30,product:'Ethnic'},
+    {poNo:'PO-2026-002',ean:'8906044334511',skuCode:'TT-ETH-015',skuDesc:'Embroidered Kurta',size:'M',poQty:40,product:'Ethnic'},
+    {poNo:'PO-2026-002',ean:'8906044445611',skuCode:'TT-DRS-022',skuDesc:'Floral Maxi Dress',size:'S',poQty:25,product:'Dresses'},
+    {poNo:'PO-2026-002',ean:'8906044445612',skuCode:'TT-DRS-022',skuDesc:'Floral Maxi Dress',size:'M',poQty:35,product:'Dresses'},
+    {poNo:'PO-2026-003',ean:'8906044556710',skuCode:'TT-JKT-008',skuDesc:'Denim Jacket',size:'M',poQty:22,product:'Outerwear'},
+    {poNo:'PO-2026-003',ean:'8906044556711',skuCode:'TT-JKT-008',skuDesc:'Denim Jacket',size:'L',poQty:18,product:'Outerwear'},
+  ];
+  stagePendingUpload('po', data, 'Sample PO Data', 3);
+}
+function loadSampleSKU(){
+  const data=poData.map(r=>({ean:r.ean,skuCode:r.skuCode,skuDesc:r.skuDesc,size:r.size,product:r.product}));
+  stagePendingUpload('sku', data, 'Sample SKU Master', 0);
+}
+
+// ══════════════════════════════════════════════
+// UPLOAD CONFIRM
+// ══════════════════════════════════════════════
+function stagePendingUpload(type, data, fname){
+  pendingUpload={type,data,fname};
+  const icon=type==='po'?'📋':'🏷️';
+  document.getElementById('uc-icon').textContent=icon;
+  document.getElementById('uc-title').textContent=type==='po'?'Confirm PO Upload':'Confirm SKU Master Upload';
+  document.getElementById('uc-sub').textContent='Review and confirm to save.';
+  document.getElementById('uc-confirm').classList.remove('show');
+  document.getElementById('uc-actions').style.display='flex';
+  const pos=type==='po'?[...new Set(data.map(r=>r.poNo))].length:0;
+  document.getElementById('uc-details').innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">
+      <div><span style="color:var(--ink3)">File:</span> <strong>${fname}</strong></div>
+      <div><span style="color:var(--ink3)">Records:</span> <strong style="color:var(--lime)">${data.length}</strong></div>
+      ${type==='po'?`<div><span style="color:var(--ink3)">Unique POs:</span> <strong style="color:var(--accent)">${pos}</strong></div>`:''}
+      ${fbConnected?`<div style="color:var(--green);font-weight:700">🔥 Will sync to all devices</div>`:''}
+    </div>`;
+  document.getElementById('uploadConfirmOverlay').classList.add('show');
+}
+function confirmUpload(){
+  const {type,data,fname}=pendingUpload;
+  if(type==='po'){
+    poData=data; LS.save('po',poData); LS.save('po_fname',fname);
+    document.getElementById('po-name').textContent=fname;
+    document.getElementById('po-cnt').textContent=poData.length+' records · '+[...new Set(poData.map(r=>r.poNo))].length+' POs';
+    document.getElementById('po-ok').classList.add('show');
+    renderPOPreview(); refreshPODropdown();
+    document.getElementById('proceed-note').textContent='✓ '+poData.length+' records ready';
+    if(fbConnected){db.ref('poData').set(poData);document.getElementById('po-sync-badge').style.display='';}
+  } else {
+    skuMaster=data; LS.save('sku',skuMaster); LS.save('sku_fname',fname);
+    document.getElementById('sku-name').textContent=fname;
+    document.getElementById('sku-cnt').textContent=skuMaster.length+' records';
+    document.getElementById('sku-ok').classList.add('show');
+    if(fbConnected) document.getElementById('sku-sync-badge').style.display='';
+  }
+  updateHeaderStats(); updateConnectStats();
+  document.getElementById('uc-confirm-msg').textContent=(fbConnected?'✓ Saved & synced to Firebase!':'✓ Saved locally!');
+  document.getElementById('uc-confirm').classList.add('show');
+  document.getElementById('uc-actions').style.display='none';
+  setTimeout(()=>{document.getElementById('uploadConfirmOverlay').classList.remove('show');pendingUpload=null;},2000);
+}
+function cancelUpload(){document.getElementById('uploadConfirmOverlay').classList.remove('show');pendingUpload=null;}
+
+// ══════════════════════════════════════════════
+// FILE UPLOAD
+// ══════════════════════════════════════════════
+function uploadFile(inp,type){
+  const f=inp.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=e=>{
+    try{
+      const rows=parseCSV(e.target.result);
+      let data;
+      if(type==='po'){
+        data=rows.map(r=>({
+          poNo:r['PO No.']||r['PO No']||r[Object.keys(r)[0]]||'',
+          ean:r['EAN / Barcode']||r['EAN/Barcode']||r['ean']||r[Object.keys(r)[1]]||'',
+          skuCode:r['SKU Code']||r[Object.keys(r)[2]]||'',
+          skuDesc:r['SKU Description']||r[Object.keys(r)[3]]||'',
+          size:r['Size']||r[Object.keys(r)[4]]||'',
+          poQty:parseInt(r['PO Qty']||r[Object.keys(r)[5]]||0),
+          product:r['Product']||r[Object.keys(r)[6]]||''
+        })).filter(x=>x.poNo);
+      } else {
+        data=rows.map(r=>({
+          ean:r['EAN / Barcode']||r['EAN/Barcode']||r['ean']||r[Object.keys(r)[0]]||'',
+          skuCode:r['SKU Code']||r[Object.keys(r)[1]]||'',
+          skuDesc:r['SKU Description']||r[Object.keys(r)[2]]||'',
+          size:r['Size']||r[Object.keys(r)[3]]||'',
+          product:r['Product']||r[Object.keys(r)[4]]||''
+        })).filter(x=>x.ean);
+      }
+      stagePendingUpload(type, data, f.name);
+    }catch(e){toast('Parse error: '+e.message,'err');}
+  };
+  r.readAsText(f);
+}
+function parseCSV(txt){
+  const lines=txt.trim().split('\n'); if(lines.length<2) return [];
+  const h=lines[0].split(',').map(v=>v.trim().replace(/"/g,''));
+  return lines.slice(1).filter(l=>l.trim()).map(line=>{
+    const v=line.split(',').map(v=>v.trim().replace(/"/g,''));
+    const o={};h.forEach((k,i)=>o[k]=v[i]||'');return o;
+  });
+}
+function dlTpl(type){
+  const csv=type==='po'
+    ?'PO No.,EAN / Barcode,SKU Code,SKU Description,Size,PO Qty,Product\nPO-2026-001,8906044112310,TT-TOP-001,Linen Wrap Blouse,S,48,Tops\n'
+    :'EAN / Barcode,SKU Code,SKU Description,Size,Product\n8906044112310,TT-TOP-001,Linen Wrap Blouse,S,Tops\n';
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download=type+'_template.csv';a.click();
+}
+function clearPO(){
+  poData=[]; LS.remove('po'); LS.remove('po_fname');
+  document.getElementById('po-ok').classList.remove('show');
+  document.getElementById('po-preview').style.display='none';
+  document.getElementById('po-sync-badge').style.display='none';
+  refreshPODropdown();
+  document.getElementById('proceed-note').textContent='Load PO data first';
+  updateHeaderStats();
+}
+function clearSKU(){
+  skuMaster=[]; LS.remove('sku'); LS.remove('sku_fname');
+  document.getElementById('sku-ok').classList.remove('show');
+  document.getElementById('sku-sync-badge').style.display='none';
+}
+
+// ══════════════════════════════════════════════
+// PREVIEW TABLES
+// ══════════════════════════════════════════════
+function renderPOPreview(){
+  document.getElementById('po-pb').innerHTML=poData.slice(0,60).map(r=>`<tr>
+    <td><span class="po-badge">${r.poNo}</span></td><td class="td-ean">${r.ean}</td>
+    <td class="td-sku">${r.skuCode}</td><td>${r.skuDesc}</td>
+    <td><span class="sz-badge">${r.size}</span></td><td class="td-num">${r.poQty}</td><td>${r.product}</td>
+  </tr>`).join('');
+  document.getElementById('po-pc').textContent=poData.length+' records'+(poData.length>60?' (first 60)':'');
+  document.getElementById('po-preview').style.display='block';
+}
+function refreshPODropdown(){
+  const dl=document.getElementById('po-datalist');
+  if(!dl) return;
+  const pos=[...new Set(poData.map(r=>r.poNo))].filter(Boolean);
+  dl.innerHTML=pos.map(p=>`<option value="${p}">`).join('');
+}
+function onPOChange(){
+  const po=(document.getElementById('selPO').value||'').trim();
+  const hint=document.getElementById('po-sel-hint');
+  if(!po){hint.textContent='';return;}
+  const rows=poData.filter(r=>r.poNo===po);
+  if(rows.length){hint.textContent='✓ '+rows.length+' lines';hint.style.color='var(--green)';}
+  else{hint.textContent='⚠ PO not found';hint.style.color='var(--yellow)';}
+}
+
+// ══════════════════════════════════════════════
+// TABLE GRID
+// ══════════════════════════════════════════════
+function buildTableGrid(){
+  const g=document.getElementById('tblGrid');g.innerHTML='';
+  const onlineTbls=new Set(Object.values(onlineTablesPresence).map(e=>e.tbl));
+  for(let i=1;i<=TOTAL_TABLES;i++){
+    const isMe=session&&session.tbl===i;
+    const isLocked=tablePWs[i]&&!tableUnlocked[i];
+    const isOnline=fbConnected&&onlineTbls.has(i)&&!isMe;
+    let cls='tg-cell'+(isMe?' active-me sel':isLocked?' locked':isOnline?' online-other':'');
+    const lbl=isMe?'mine':isLocked?'locked':isOnline?'live':'free';
+    const lockIc=tablePWs[i]?'<span class="lock-ic">🔒</span>':'';
+    const onlineIc=isOnline?'<span class="online-ic">●</span>':'';
+    const d=document.createElement('div');
+    d.className=cls;
+    d.innerHTML=lockIc+onlineIc+`<span class="tg-num">${i}</span><span class="tg-lbl">${lbl}</span>`;
+    d.onclick=()=>handleTableClick(i);
+    g.appendChild(d);
+  }
+}
+function handleTableClick(n){
+  if(session&&session.tbl===n){toast('Table '+n+' is your active session','info');return;}
+  if(tablePWs[n]&&!tableUnlocked[n]){openPWModal(n,()=>{selectedTable=n;buildTableGrid();updateTableHint(n);});return;}
+  selectedTable=n; buildTableGrid();
+  document.querySelectorAll('.tg-cell')[n-1].classList.add('sel');
+  updateTableHint(n);
+}
+function updateTableHint(n){
+  document.getElementById('tbl-hint').textContent='Table '+n+' selected'+(tablePWs[n]?' 🔒':'');
+}
+
+// ══════════════════════════════════════════════
+// SESSION
+// ══════════════════════════════════════════════
+function startSession(){
+  const tbl=selectedTable, po=(document.getElementById('selPO').value||'').trim();
+  const carton=document.getElementById('inCarton').value.trim();
+  const units=parseInt(document.getElementById('inCUnits').value)||0;
+  const errs=[];
+  if(!tbl)errs.push('Select Table.');if(!po)errs.push('Select PO.');
+  if(!carton)errs.push('Enter Carton No.');if(!units||units<1)errs.push('Enter Units.');
+  const strip=document.getElementById('val-strip');
+  if(errs.length){strip.textContent=errs.join(' ');strip.classList.add('show');return;}
+  strip.classList.remove('show');
+  if(tablePWs[tbl]&&!tableUnlocked[tbl]){openPWModal(tbl,()=>doStart(tbl,po,carton,units));return;}
+  doStart(tbl,po,carton,units);
+}
+function doStart(tbl,po,carton,units){
+  const dt=nowDt();
+  session={tbl,po,carton,units,startDt:dt.date,startTime:dt.time,shift:dt.shift,endTime:null};
+  tableUnlocked[tbl]=true;
+  if(fbConnected) registerPresence();
+  buildTableGrid();
+  document.getElementById('bcInput').disabled=false;
+  document.getElementById('bcBtn').disabled=false;
+  document.getElementById('bcInput').focus();
+  document.getElementById('scanBox').className='scan-box ready';
+  document.getElementById('sbStatus').className='sb-status live';
+  document.getElementById('sbStatus').textContent='● LIVE';
+  document.getElementById('scanCountPill').style.display='flex';
+  document.getElementById('scanCountPill').innerHTML='0 <span>EANs scanned</span>';
+  document.getElementById('sa-tbl').textContent=tbl;
+  document.getElementById('sa-po').textContent=po;
+  document.getElementById('sa-ctn').textContent=carton;
+  document.getElementById('sa-units').textContent=units;
+  document.getElementById('sa-start').textContent=dt.date+' '+dt.time;
+  document.getElementById('sa-shift').textContent=dt.shift;
+  document.getElementById('sess-active').classList.add('show');
+  document.getElementById('cur-tbl-lbl').textContent='— Table '+tbl;
+  document.getElementById('matchPanel').className='match-panel';
+  renderScannedTable(); renderSKUStrip(); updateStats();
+  if(fbConnected) document.getElementById('liveFeed').style.display='block';
+  toast('Session started · Table '+tbl+' · '+po+' · '+dt.shift+' shift'+(fbConnected?' 🔥':''),'ok');
+}
+function endSession(){
+  if(!session) return;
+  const dt=nowDt();
+  session.endTime=dt.time;
+  scannedAll.filter(r=>r.tbl===session.tbl&&r.sessionStart===session.startTime&&!r.sessionEnd)
+    .forEach(r=>{
+      r.sessionEnd=dt.time;
+      fbUpdateScan(r.id, {sessionEnd: dt.time});
+    });
+  saveAll();
+  unregisterPresence();
+  session=null; selectedTable=null;
+  document.getElementById('bcInput').disabled=true;
+  document.getElementById('bcBtn').disabled=true;
+  document.getElementById('bcInput').value='';
+  document.getElementById('scanBox').className='scan-box';
+  document.getElementById('sbStatus').className='sb-status idle';
+  document.getElementById('sbStatus').textContent='Not Active';
+  document.getElementById('scanCountPill').style.display='none';
+  document.getElementById('sess-active').classList.remove('show');
+  document.getElementById('cur-tbl-lbl').textContent='';
+  document.getElementById('matchPanel').className='match-panel';
+  document.getElementById('skuStripCard').style.display='none';
+  buildTableGrid(); updateStats(); toast('Session ended — data saved'+(fbConnected?' & synced 🔥':''),'warn');
+}
+
+// ══════════════════════════════════════════════
+// SCAN LOGIC
+// ══════════════════════════════════════════════
+function doScan(){
+  if(!session){toast('Start a session first','err');return;}
+  const raw=document.getElementById('bcInput').value.trim();
+  if(!raw){toast('Enter a barcode','warn');return;}
+  const poMatch=poData.find(r=>r.ean===raw&&r.poNo===session.po);
+  const skuMatch=skuMaster.find(r=>r.ean===raw);
+  const dt=nowDt();
+  let rec, status;
+  if(poMatch){status='Matched';rec={...poMatch};}
+  else if(skuMatch){status='PO Mismatch';rec={...skuMatch};}
+  else{status='Not Found';rec={ean:raw,skuCode:'—',skuDesc:'Unknown EAN',size:'—',product:'—'};}
+
+  const key=mrpKey(rec.skuDesc);
+  const existingMRP=mrpMaster[key];
+
+  const record={
+    id:'r'+Date.now()+Math.random().toString(36).slice(2,6),
+    tbl:session.tbl, poNo:session.po, carton:session.carton, units:session.units,
+    date:dt.date, time:dt.time, shift:dt.shift,
+    sessionStart:session.startTime, sessionEnd:'',
+    ean:raw, skuCode:rec.skuCode, skuDesc:rec.skuDesc, size:rec.size, product:rec.product,
+    status, remark:'',
+    mrp: existingMRP ? existingMRP.mrp : ''
+  };
+  scannedAll.unshift(record);
+  saveAll();
+  fbWriteScan(record);
+  document.getElementById('bcInput').value='';
+
+  const box=document.getElementById('scanBox');
+  box.className='scan-box '+(status==='Matched'?'hit':'miss');
+  setTimeout(()=>box.className='scan-box ready',700);
+  toast(status==='Matched'?'✓ '+rec.skuCode+' ('+rec.size+')':status==='PO Mismatch'?'⚠ PO Mismatch':'✕ Not Found',
+    status==='Matched'?'ok':status==='PO Mismatch'?'warn':'err');
+
+  const isNewSKU = !existingMRP && rec.skuDesc !== 'Unknown EAN';
+  if(isNewSKU){
+    openMRPModal({skuDesc:rec.skuDesc,skuCode:rec.skuCode,ean:raw,size:rec.size,product:rec.product,recordId:record.id,isManual:false},false,()=>{
+      renderScannedTable(); renderSKUStrip(); updateStats(); updateHeaderStats();
+      showMatchPanel(scannedAll.find(r=>r.id===record.id)||record);
+      refreshScanCount();
+    });
+  } else {
+    renderScannedTable(); renderSKUStrip(); updateStats(); updateHeaderStats();
+    showMatchPanel(record);
+    refreshScanCount();
+  }
+}
+function refreshScanCount(){
+  if(!session) return;
+  const cnt=scannedAll.filter(r=>r.tbl===session.tbl&&r.sessionStart===session.startTime).length;
+  document.getElementById('scanCountPill').innerHTML=cnt+' <span>EANs scanned</span>';
+}
+
+// ══════════════════════════════════════════════
+// MRP MODAL
+// ══════════════════════════════════════════════
+function openMRPModal(ctx,isManual=false,cb=null){
+  if(isManual){
+    mrpModalContext={skuDesc:'',skuCode:'',ean:'',size:'',product:'',recordId:null,isManual:true};
+    mrpPendingCb=cb;
+    document.getElementById('mrp-sku-info').innerHTML=`
+      <div style="font-size:10px;text-transform:uppercase;letter-spacing:1.5px;color:var(--ink3);margin-bottom:5px">SKU Description</div>
+      <input id="mrpManualDesc" class="field-input" placeholder="e.g. Linen Wrap Blouse" style="font-size:13px">`;
+    document.getElementById('mrp-hint').textContent='Manually add an MRP for any SKU description.';
+    document.getElementById('mrpInput').value='';
+    document.getElementById('mrpOverlay').classList.add('show');
+    setTimeout(()=>document.getElementById('mrpInput').focus(),100);
+    return;
+  }
+  mrpModalContext=ctx; mrpPendingCb=cb;
+  document.getElementById('mrp-sku-info').innerHTML=`
+    <div class="mrp-sku-row">
+      <span class="mrp-sku-code">${ctx.skuCode}</span>
+      <span class="mrp-new-badge">FIRST SCAN</span>
+    </div>
+    <div class="mrp-sku-desc">${ctx.skuDesc}</div>
+    <div class="mrp-sku-meta">Size: ${ctx.size} · Product: ${ctx.product} · EAN: ${ctx.ean}</div>`;
+  document.getElementById('mrp-hint').textContent='First time this SKU description has been scanned. Enter the printed MRP from the barcode label.';
+  document.getElementById('mrpInput').value='';
+  document.getElementById('mrpOverlay').classList.add('show');
+  document.getElementById('mrpOverlay').querySelector('.modal').classList.add('mrp-pulse');
+  setTimeout(()=>{document.getElementById('mrpOverlay').querySelector('.modal').classList.remove('mrp-pulse');document.getElementById('mrpInput').focus();},1500);
+}
+function saveMRP(){
+  const ctx=mrpModalContext;
+  const mrpVal=parseFloat(document.getElementById('mrpInput').value);
+  if(isNaN(mrpVal)||mrpVal<0){toast('Enter a valid MRP value','err');document.getElementById('mrpInput').focus();return;}
+  if(ctx.isManual){
+    const descEl=document.getElementById('mrpManualDesc');
+    const desc=descEl?descEl.value.trim():'';
+    if(!desc){toast('Enter a SKU Description','err');return;}
+    const key=mrpKey(desc);
+    const dt=nowDt();
+    const entry={mrp:mrpVal,skuCode:'—',ean:'—',size:'—',product:'—',skuDesc:desc,setOn:dt.date+' '+dt.time};
+    mrpMaster[key]=entry;
+    scannedAll.filter(r=>mrpKey(r.skuDesc)===key).forEach(r=>{r.mrp=mrpVal;fbUpdateScan(r.id,{mrp:mrpVal});});
+    saveAll(); fbWriteMRP(key, entry); updateHeaderStats(); renderMRPMaster();
+    closeMRPModal(); toast('MRP ₹'+mrpVal.toFixed(2)+' saved'+(fbConnected?' 🔥':''),'mrp');
+    return;
+  }
+  const key=mrpKey(ctx.skuDesc);
+  const dt=nowDt();
+  const entry={mrp:mrpVal,skuCode:ctx.skuCode,ean:ctx.ean,size:ctx.size,product:ctx.product,skuDesc:ctx.skuDesc,setOn:dt.date+' '+dt.time};
+  mrpMaster[key]=entry;
+  scannedAll.filter(r=>mrpKey(r.skuDesc)===key).forEach(r=>{r.mrp=mrpVal;fbUpdateScan(r.id,{mrp:mrpVal});});
+  saveAll(); fbWriteMRP(key, entry); updateHeaderStats();
+  closeMRPModal();
+  toast('MRP ₹'+mrpVal.toFixed(2)+' saved'+(fbConnected?' & synced 🔥':''),'mrp');
+  if(mrpPendingCb){mrpPendingCb();mrpPendingCb=null;}
+}
+function skipMRP(){
+  closeMRPModal();
+  toast('MRP skipped — add later from MRP Master','warn');
+  if(mrpPendingCb){mrpPendingCb();mrpPendingCb=null;}
+}
+function closeMRPModal(){document.getElementById('mrpOverlay').classList.remove('show');mrpModalContext=null;}
+
+// ══════════════════════════════════════════════
+// MRP MASTER PAGE
+// ══════════════════════════════════════════════
+function renderMRPMaster(){
+  const entries=Object.entries(mrpMaster);
+  document.getElementById('mrp-master-count').textContent=entries.length+' entries';
+  const body=document.getElementById('mrpMasterBody');
+  if(!entries.length){body.innerHTML='<tr><td colspan="9" class="empty-cell">No MRPs set yet</td></tr>';return;}
+  body.innerHTML=entries.map(([key,v],i)=>`<tr>
+    <td style="color:var(--ink3)">${i+1}</td>
+    <td style="font-weight:700;max-width:200px">${v.skuDesc}</td>
+    <td class="td-sku">${v.skuCode}</td>
+    <td class="td-ean">${v.ean}</td>
+    <td><span class="sz-badge">${v.size}</span></td>
+    <td>${v.product}</td>
+    <td class="td-mrp">₹${parseFloat(v.mrp).toFixed(2)}</td>
+    <td class="td-ts">${v.setOn}</td>
+    <td>
+      <button class="btn btn-mrp btn-xs" onclick="editMRP('${key}')">✎ Edit</button>
+      <button class="btn btn-danger btn-xs" style="margin-left:4px" onclick="deleteMRP('${key}')">✕</button>
+    </td>
+  </tr>`).join('');
+}
+function editMRP(key){
+  const v=mrpMaster[key]; if(!v) return;
+  mrpModalContext={skuDesc:v.skuDesc,skuCode:v.skuCode,ean:v.ean,size:v.size,product:v.product,recordId:null,isManual:false};
+  mrpPendingCb=()=>renderMRPMaster();
+  document.getElementById('mrp-sku-info').innerHTML=`
+    <div class="mrp-sku-row">
+      <span class="mrp-sku-code">${v.skuCode}</span>
+      <span class="mrp-new-badge" style="background:rgba(79,127,255,.15);color:var(--accent);border-color:rgba(79,127,255,.3)">EDIT MRP</span>
+    </div>
+    <div class="mrp-sku-desc">${v.skuDesc}</div>
+    <div class="mrp-sku-meta">Size: ${v.size} · Product: ${v.product}</div>`;
+  document.getElementById('mrp-hint').textContent='Update the MRP value. Will sync to all devices.';
+  document.getElementById('mrpInput').value=v.mrp;
+  document.getElementById('mrpOverlay').classList.add('show');
+  setTimeout(()=>document.getElementById('mrpInput').focus(),100);
+}
+function deleteMRP(key){
+  const v=mrpMaster[key];
+  if(!confirm('Delete MRP for "'+v.skuDesc+'"?')) return;
+  delete mrpMaster[key];
+  scannedAll.filter(r=>mrpKey(r.skuDesc)===key).forEach(r=>{r.mrp='';fbUpdateScan(r.id,{mrp:''});});
+  saveAll(); fbDeleteMRP(key); updateHeaderStats(); renderMRPMaster();
+  toast('MRP deleted','warn');
+}
+function exportMRPMaster(){
+  const entries=Object.entries(mrpMaster);
+  if(!entries.length){toast('No MRP data to export','warn');return;}
+  const h=['SKU Description','SKU Code','EAN / Barcode','Size','Product','MRP (INR)','Set On'];
+  const rows=entries.map(([k,v])=>[`"${v.skuDesc}"`,v.skuCode,v.ean,v.size,v.product,v.mrp,v.setOn]);
+  const csv=[h,...rows].map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='MRP_Master_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+  toast('Exported '+entries.length+' MRP entries','ok');
+}
+
+// ══════════════════════════════════════════════
+// MATCH PANEL
+// ══════════════════════════════════════════════
+function showMatchPanel(rec){
+  const ok=rec.status==='Matched', warn=rec.status==='PO Mismatch';
+  const cls=ok?'ok':warn?'warn':'fail';
+  const icon=ok?'✅ MATCH CONFIRMED':warn?'⚠ PO MISMATCH':'❌ NOT FOUND';
+  const key=mrpKey(rec.skuDesc);
+  const mrpEntry=mrpMaster[key];
+  const mrpDisplay=mrpEntry
+    ?`<div class="mp-mrp-val">₹${parseFloat(mrpEntry.mrp).toFixed(2)}</div>`
+    :(rec.skuDesc!=='Unknown EAN'
+        ?`<div style="margin-top:2px"><button class="btn btn-mrp btn-xs" onclick="openMRPModal({skuDesc:'${rec.skuDesc.replace(/'/g,"\\'")}',skuCode:'${rec.skuCode}',ean:'${rec.ean}',size:'${rec.size}',product:'${rec.product}',recordId:'${rec.id}',isManual:false},false,()=>{renderScannedTable();renderSKUStrip();})">＋ Set MRP</button></div>`
+        :`<div style="color:var(--ink3);font-size:11px;margin-top:2px">N/A</div>`);
+  document.getElementById('matchPanel').innerHTML=`
+    <div class="mp-top"><div class="mp-title ${cls}">${icon}</div></div>
+    <div class="mp-grid">
+      <div><div class="mp-key">EAN / Barcode</div><div class="mp-val">${rec.ean}</div></div>
+      <div><div class="mp-key">SKU Code</div><div class="mp-val">${rec.skuCode}</div></div>
+      <div><div class="mp-key">Size</div><div class="mp-val">${rec.size}</div></div>
+      <div><div class="mp-key">SKU Description</div><div class="mp-val">${rec.skuDesc}</div></div>
+      <div><div class="mp-key">Product</div><div class="mp-val">${rec.product}</div></div>
+      <div><div class="mp-key">Time / Shift</div><div class="mp-val">${rec.time} · ${rec.shift}</div></div>
+    </div>
+    <div class="mrp-row">
+      <span class="mrp-row-label">💰 Barcode MRP</span>
+      ${mrpDisplay}
+      ${mrpEntry?`<button class="mrp-edit-btn" onclick="editMRP('${key}')">✎ Edit</button>`:''}
+    </div>
+    <div class="rmk-row">
+      <span class="rmk-label">Add Remark:</span>
+      <select class="rmk-select" id="inlineRmkSel">
+        <option value="">— No Remark —</option>
+        <option value="Wrong Barcode">Wrong Barcode</option>
+        <option value="Damaged Barcode">Damaged Barcode</option>
+        <option value="SKU does not belong to PO">SKU does not belong to PO</option>
+        <option value="Barcode Missing">Barcode Missing</option>
+      </select>
+      <button class="rmk-save-btn" onclick="saveInlineRemark('${rec.id}')">Save</button>
+    </div>`;
+  document.getElementById('matchPanel').className='match-panel show '+cls;
+}
+function saveInlineRemark(id){
+  const val=document.getElementById('inlineRmkSel').value;
+  const rec=scannedAll.find(r=>r.id===id);
+  if(rec){rec.remark=val;saveAll();fbUpdateScan(id,{remark:val});renderScannedTable();toast(val?'Remark saved: '+val:'Remark cleared','ok');}
+}
+
+// ══════════════════════════════════════════════
+// REMARK MODAL
+// ══════════════════════════════════════════════
+function openRemarkModal(id){
+  remarkRecId=id;
+  const rec=scannedAll.find(r=>r.id===id);
+  document.getElementById('rmk-sub').textContent='SKU: '+(rec?rec.skuCode:'—');
+  document.getElementById('rmkSelect').value=rec?rec.remark:'';
+  document.getElementById('remarkOverlay').classList.add('show');
+}
+function saveRemark(){
+  const rec=scannedAll.find(r=>r.id===remarkRecId);
+  if(rec){rec.remark=document.getElementById('rmkSelect').value;saveAll();fbUpdateScan(rec.id,{remark:rec.remark});renderScannedTable();renderRecordsPage();}
+  closeRemarkModal(); toast('Remark saved','ok');
+}
+function closeRemarkModal(){document.getElementById('remarkOverlay').classList.remove('show');remarkRecId=null;}
+
+// ══════════════════════════════════════════════
+// SKU STRIP
+// ══════════════════════════════════════════════
+function renderSKUStrip(){
+  if(!session) return;
+  const recs=scannedAll.filter(r=>r.tbl===session.tbl&&r.sessionStart===session.startTime);
+  const counts={};
+  recs.forEach(r=>{const k=r.skuCode;if(!counts[k])counts[k]={cnt:0,desc:r.skuDesc,key:mrpKey(r.skuDesc)};counts[k].cnt++;});
+  const entries=Object.entries(counts);
+  document.getElementById('skuStripCard').style.display=entries.length?'block':'none';
+  document.getElementById('sku-strip-lbl').textContent=entries.length+' unique SKUs · '+recs.length+' total';
+  document.getElementById('skuStrip').innerHTML=entries.map(([sku,v])=>{
+    const mrpV=mrpMaster[v.key];
+    const mrpLine=mrpV?`<div class="sku-chip-mrp">₹${parseFloat(mrpV.mrp).toFixed(2)}</div>`:`<div class="sku-chip-mrp" style="color:var(--ink3);cursor:pointer" onclick="openMRPModal({skuDesc:'${v.desc.replace(/'/g,"\\'")}',skuCode:'${sku}',ean:'',size:'',product:'',recordId:null,isManual:false},false,()=>{renderSKUStrip();renderScannedTable();})">+ Set MRP</div>`;
+    return `<div class="sku-chip">
+      <div class="sku-chip-left">
+        <div class="sku-chip-code">${sku}</div>
+        <div class="sku-chip-desc">${v.desc}</div>${mrpLine}
+      </div>
+      <div class="sku-chip-cnt">${v.cnt}</div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════════
+// SCANNED TABLE
+// ══════════════════════════════════════════════
+let selectMode=false;
+function toggleSelectMode(){
+  selectMode=!selectMode;
+  document.getElementById('th-cb').style.display=selectMode?'':'none';
+  document.getElementById('selectModeBtn').textContent=selectMode?'✕ Cancel Select':'☑ Select Rows';
+  renderScannedTable();
+  document.getElementById('delBar').classList.remove('show');
+}
+function toggleAll(cb){document.querySelectorAll('#scannedBody .row-cb').forEach(c=>c.checked=cb.checked);updateDelBar();}
+function updateDelBar(){
+  const cnt=document.querySelectorAll('#scannedBody .row-cb:checked').length;
+  document.getElementById('del-sel-cnt').textContent=cnt+' rows selected';
+  document.getElementById('delBar').classList.toggle('show',cnt>0);
+}
+function clearSelection(){selectMode=false;toggleSelectMode();}
+function deleteSelected(){
+  const checked=[...document.querySelectorAll('#scannedBody .row-cb:checked')].map(c=>c.dataset.id);
+  if(!checked.length) return;
+  if(!confirm('Delete '+checked.length+' selected record(s)?')) return;
+  checked.forEach(id=>fbDeleteScan(id));
+  scannedAll=scannedAll.filter(r=>!checked.includes(r.id));
+  saveAll(); renderScannedTable(); renderSKUStrip(); updateStats(); updateHeaderStats();
+  document.getElementById('delBar').classList.remove('show');
+  toast(checked.length+' records deleted','warn');
+}
+function mrpCell(rec){
+  const key=mrpKey(rec.skuDesc);
+  const mrpV=mrpMaster[key];
+  if(mrpV) return `<span class="mrp-badge">₹${parseFloat(mrpV.mrp).toFixed(2)}</span>`;
+  if(rec.skuDesc==='Unknown EAN') return `<span class="rmk-none">—</span>`;
+  return `<span class="mrp-missing" onclick="editMRP('${key}')" title="Click to set MRP">+ MRP</span>`;
+}
+function renderScannedTable(){
+  const recs=session?scannedAll.filter(r=>r.tbl===session.tbl&&r.sessionStart===session.startTime):[];
+  const body=document.getElementById('scannedBody');
+  if(!recs.length){body.innerHTML='<tr><td colspan="18" class="empty-cell">No scans for this session</td></tr>';updateRecPills(recs);return;}
+  body.innerHTML=recs.map((r,i)=>{
+    const sc=r.status==='Matched'?'td-ok':r.status==='PO Mismatch'?'td-warn':'td-fail';
+    const cbCol=selectMode?`<td class="cb-col"><input type="checkbox" class="row-cb" data-id="${r.id}" onchange="updateDelBar()"></td>`:'';
+    return `<tr class="${i===0?'row-flash':''}">
+      ${cbCol}
+      <td style="color:var(--ink3)">${recs.length-i}</td>
+      <td><div class="tbl-circle">${r.tbl}</div></td>
+      <td><span class="po-badge">${r.poNo}</span></td>
+      <td style="font-family:var(--font-mono);font-size:10px;font-weight:700">${r.carton}</td>
+      <td class="td-ts">${r.date}</td><td class="td-ts">${r.time}</td>
+      <td class="td-ts">${r.sessionStart}</td><td class="td-ts">${r.sessionEnd||'—'}</td>
+      <td><span class="shift-badge ${shiftClass(r.shift)}" style="font-size:9px;padding:2px 6px">${r.shift}</span></td>
+      <td class="td-ean">${r.ean}</td>
+      <td class="td-sku">${r.skuCode}</td>
+      <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis">${r.skuDesc}</td>
+      <td><span class="sz-badge">${r.size}</span></td>
+      <td>${r.product}</td>
+      <td>${mrpCell(r)}</td>
+      <td class="${sc}">${r.status}</td>
+      <td>${r.remark?`<span class="rmk-badge">${r.remark}</span>`:`<span class="rmk-none">—</span>`} <button style="background:none;border:none;cursor:pointer;color:var(--ink3);font-size:11px" onclick="openRemarkModal('${r.id}')">✎</button></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('th-cb').style.display=selectMode?'':'none';
+  updateRecPills(recs);
+}
+function updateRecPills(recs){
+  const tot=recs.length, ok=recs.filter(r=>r.status==='Matched').length;
+  const uni=[...new Set(recs.map(r=>r.skuCode).filter(s=>s!=='—'))].length;
+  document.getElementById('rec-tot').textContent=tot;
+  document.getElementById('rec-ok').textContent=ok;
+  document.getElementById('rec-fail').textContent=tot-ok;
+  document.getElementById('rec-uni').textContent=uni;
+}
+function renderPOCartonBar(){
+  if(!session){document.getElementById('po-carton-bar').style.display='none';return;}
+  const poRecs=scannedAll.filter(r=>r.poNo===session.po);
+  if(!poRecs.length){document.getElementById('po-carton-bar').style.display='none';return;}
+  document.getElementById('po-carton-bar').style.display='block';
+  document.getElementById('pcb-po').textContent=session.po;
+  const cartonMap={};
+  poRecs.forEach(r=>{if(!cartonMap[r.carton])cartonMap[r.carton]={count:0,tbl:r.tbl};cartonMap[r.carton].count++;});
+  document.getElementById('pcb-cartons').innerHTML=Object.entries(cartonMap).map(([ctn,v])=>`
+    <div style="display:inline-flex;align-items:center;gap:6px;background:var(--card2);border:1px solid rgba(184,255,60,.18);border-radius:6px;padding:5px 10px">
+      <span style="font-family:var(--font-mono);font-size:10px;font-weight:700;color:var(--lime)">${ctn}</span>
+      <span style="font-size:9px;color:var(--ink3)">T${v.tbl}</span>
+      <span style="font-family:var(--font-mono);font-size:11px;font-weight:700;color:var(--teal)">${v.count}</span>
+    </div>`).join('');
+}
+function updateStats(){
+  const recs=session?scannedAll.filter(r=>r.tbl===session.tbl&&r.sessionStart===session.startTime):[];
+  const tot=recs.length, ok=recs.filter(r=>r.status==='Matched').length;
+  const uni=[...new Set(recs.map(r=>r.skuCode).filter(s=>s!=='—'))].length;
+  const ctns=[...new Set(recs.map(r=>r.carton))].length;
+  document.getElementById('st-total').textContent=tot;
+  document.getElementById('st-match').textContent=ok;
+  document.getElementById('st-miss').textContent=tot-ok;
+  document.getElementById('st-uniq').textContent=uni;
+  document.getElementById('st-ctn').textContent=ctns;
+  document.getElementById('st-mrp-cnt').textContent=Object.keys(mrpMaster).length;
+  renderPOCartonBar();
+}
+function clearTableRecords(){
+  if(!session){toast('No active session','warn');return;}
+  if(!confirm('Clear all records for this session?')) return;
+  const toDelete=scannedAll.filter(r=>r.tbl===session.tbl&&r.sessionStart===session.startTime);
+  toDelete.forEach(r=>fbDeleteScan(r.id));
+  scannedAll=scannedAll.filter(r=>!(r.tbl===session.tbl&&r.sessionStart===session.startTime));
+  saveAll(); renderScannedTable(); renderSKUStrip(); updateStats(); updateHeaderStats();
+  toast('Session records cleared','warn');
+}
+
+// ══════════════════════════════════════════════
+// RECORDS PAGE
+// ══════════════════════════════════════════════
+let recSelectMode=false, shiftFilt='all', dateFilt='all';
+function toggleSelectModeRec(){
+  recSelectMode=!recSelectMode;
+  document.getElementById('th-cb-rec').style.display=recSelectMode?'':'none';
+  document.getElementById('selectModeBtnRec').textContent=recSelectMode?'✕ Cancel Select':'☑ Select Rows';
+  renderRecordsPage();
+}
+function toggleAllRec(cb){document.querySelectorAll('#recBody .row-cb-r').forEach(c=>c.checked=cb.checked);updateDelBarRec();}
+function updateDelBarRec(){
+  const cnt=document.querySelectorAll('#recBody .row-cb-r:checked').length;
+  document.getElementById('del-sel-cnt-rec').textContent=cnt+' rows selected';
+  document.getElementById('delBarRec').classList.toggle('show',cnt>0);
+}
+function clearSelectionRec(){recSelectMode=false;toggleSelectModeRec();}
+function deleteSelectedRec(){
+  const checked=[...document.querySelectorAll('#recBody .row-cb-r:checked')].map(c=>c.dataset.id);
+  if(!checked.length) return;
+  if(!confirm('Delete '+checked.length+' record(s)?')) return;
+  checked.forEach(id=>fbDeleteScan(id));
+  scannedAll=scannedAll.filter(r=>!checked.includes(r.id));
+  saveAll(); renderRecordsPage(); updateHeaderStats(); toast(checked.length+' records deleted','warn');
+}
+function shiftFilter(s,el){
+  shiftFilt=s;
+  document.querySelectorAll('[onclick^="shiftFilter"]').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active'); renderRecordsPage();
+}
+function renderRecordsPage(){
+  refreshExportPODatalist();
+  const dates=[...new Set(scannedAll.map(r=>r.date))].filter(Boolean).sort().reverse();
+  const dtEl=document.getElementById('dateTabs');
+  dtEl.innerHTML='<div class="dt-tab '+(dateFilt==='all'?'active':'')+'" onclick="dateFilter2(\'all\',this)">All Dates</div>';
+  dates.forEach(d=>dtEl.insertAdjacentHTML('beforeend',`<div class="dt-tab ${dateFilt===d?'active':''}" onclick="dateFilter2('${d}',this)">${d}</div>`));
+  let filtered=scannedAll;
+  if(dateFilt!=='all') filtered=filtered.filter(r=>r.date===dateFilt);
+  if(shiftFilt!=='all') filtered=filtered.filter(r=>r.shift===shiftFilt);
+  const poF=(document.getElementById('recPOFilter').value||'').trim().toLowerCase();
+  if(poF) filtered=filtered.filter(r=>(r.poNo||'').toLowerCase().includes(poF));
+  document.getElementById('rec-cnt').textContent=filtered.length+' records';
+  const body=document.getElementById('recBody');
+  if(!filtered.length){body.innerHTML='<tr><td colspan="18" class="empty-cell">No records</td></tr>';return;}
+  body.innerHTML=filtered.map((r,i)=>{
+    const sc=r.status==='Matched'?'td-ok':r.status==='PO Mismatch'?'td-warn':'td-fail';
+    const cbCol=recSelectMode?`<td class="cb-col"><input type="checkbox" class="row-cb-r" data-id="${r.id}" onchange="updateDelBarRec()"></td>`:'';
+    return `<tr>
+      ${cbCol}
+      <td style="color:var(--ink3)">${filtered.length-i}</td>
+      <td><div class="tbl-circle">${r.tbl}</div></td>
+      <td><span class="po-badge">${r.poNo}</span></td>
+      <td style="font-family:var(--font-mono);font-size:10px;font-weight:700">${r.carton}</td>
+      <td class="td-ts">${r.date}</td><td class="td-ts">${r.time}</td>
+      <td class="td-ts">${r.sessionStart}</td><td class="td-ts">${r.sessionEnd||'—'}</td>
+      <td><span class="shift-badge ${shiftClass(r.shift)}" style="font-size:9px;padding:2px 6px">${r.shift}</span></td>
+      <td class="td-ean">${r.ean}</td><td class="td-sku">${r.skuCode}</td>
+      <td style="max-width:130px;overflow:hidden;text-overflow:ellipsis">${r.skuDesc}</td>
+      <td><span class="sz-badge">${r.size}</span></td><td>${r.product}</td>
+      <td>${mrpCell(r)}</td>
+      <td class="${sc}">${r.status}</td>
+      <td>${r.remark?`<span class="rmk-badge">${r.remark}</span>`:'<span class="rmk-none">—</span>'} <button style="background:none;border:none;cursor:pointer;color:var(--ink3);font-size:11px" onclick="openRemarkModal('${r.id}')">✎</button></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('th-cb-rec').style.display=recSelectMode?'':'none';
+}
+function dateFilter2(d,el){
+  dateFilt=d;
+  document.querySelectorAll('#dateTabs .dt-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active'); renderRecordsPage();
+}
+
+// ══════════════════════════════════════════════
+// DASHBOARD
+// ══════════════════════════════════════════════
+function renderDashboard(){
+  const dates=[...new Set(scannedAll.map(r=>r.date))].filter(Boolean).sort().reverse();
+  const dtEl=document.getElementById('dashDateTabs');
+  dtEl.innerHTML='<div class="dt-tab '+(dashDateFilt==='all'?'active':'')+'" onclick="dashDf(\'all\',this)">All Dates</div>';
+  dates.forEach(d=>dtEl.insertAdjacentHTML('beforeend',`<div class="dt-tab ${dashDateFilt===d?'active':''}" onclick="dashDf('${d}',this)">${d}</div>`));
+  const data=dashDateFilt==='all'?scannedAll:scannedAll.filter(r=>r.date===dashDateFilt);
+  const tot=data.length, ok=data.filter(r=>r.status==='Matched').length, fail=tot-ok;
+  const uniqSKU=[...new Set(data.map(r=>r.skuCode).filter(s=>s!=='—'))].length;
+  const uniqPO=[...new Set(data.map(r=>r.poNo))].length;
+  const matchRate=tot?Math.round(ok/tot*100):0;
+  const mrpCount=Object.keys(mrpMaster).length;
+  const onlineNow=Object.values(onlineTablesPresence).length;
+  document.getElementById('dashKpis').innerHTML=`
+    <div class="kpi-card kpi-accent"><div class="kpi-num c-a">${tot}</div><div class="kpi-lbl">Total Scans</div><div class="kpi-sub">${dates.length} date(s)</div></div>
+    <div class="kpi-card kpi-green"><div class="kpi-num c-g">${ok}</div><div class="kpi-lbl">Matched</div><div class="kpi-sub">${matchRate}% match rate</div></div>
+    <div class="kpi-card kpi-red"><div class="kpi-num c-r">${fail}</div><div class="kpi-lbl">Mismatch</div><div class="kpi-sub">${tot?100-matchRate:0}% error rate</div></div>
+    <div class="kpi-card kpi-lime"><div class="kpi-num c-g">${uniqSKU}</div><div class="kpi-lbl">Unique SKUs</div><div class="kpi-sub">${uniqPO} POs</div></div>
+    <div class="kpi-card kpi-yellow"><div class="kpi-num c-y">${data.filter(r=>r.remark).length}</div><div class="kpi-lbl">With Remarks</div></div>
+    <div class="kpi-card kpi-mrp"><div class="kpi-num c-m">${mrpCount}</div><div class="kpi-lbl">MRPs Set</div><div class="kpi-sub">${uniqSKU-mrpCount>0?uniqSKU-mrpCount+' pending':'All covered'}</div></div>
+    <div class="kpi-card kpi-yellow"><div class="kpi-num c-y">${data.filter(r=>r.shift==='Day').length}</div><div class="kpi-lbl">☀️ Day Shift</div></div>
+    <div class="kpi-card kpi-teal"><div class="kpi-num c-t">${onlineNow || (fbConnected?'1':'—')}</div><div class="kpi-lbl">🔥 Tables Online</div><div class="kpi-sub">${fbConnected?'Firebase live':'offline mode'}</div></div>`;
+  document.getElementById('dashShifts').innerHTML=['Day','Night'].map(sh=>{
+    const sd=data.filter(r=>r.shift===sh);
+    const sok=sd.filter(r=>r.status==='Matched').length;
+    const cls=sh==='Day'?'shift-d':'shift-n';
+    return `<div class="shift-mini">
+      <div class="sm-shift"><span class="shift-badge ${cls}">${sh==='Day'?'☀️':'🌙'} ${sh}</span></div>
+      <div class="sm-row"><span class="sm-key">Total Scans</span><span class="sm-val">${sd.length}</span></div>
+      <div class="sm-row"><span class="sm-key">Matched</span><span class="sm-val c-g">${sok}</span></div>
+      <div class="sm-row"><span class="sm-key">Mismatch</span><span class="sm-val c-r">${sd.length-sok}</span></div>
+      <div class="sm-row"><span class="sm-key">Match Rate</span><span class="sm-val">${sd.length?Math.round(sok/sd.length*100):0}%</span></div>
+    </div>`;
+  }).join('');
+  document.getElementById('dashTableKpi').innerHTML=Array.from({length:TOTAL_TABLES},(_,i)=>i+1).map(t=>{
+    const td=data.filter(r=>r.tbl===t);
+    const isLive=fbConnected&&Object.values(onlineTablesPresence).some(p=>p.tbl===t);
+    return `<div class="tkpi" style="${isLive?'border-color:rgba(34,197,94,.3)':''}">
+      <div class="tkpi-head"><span class="tkpi-tbl">T${t}</span>${isLive?'<span style="color:var(--green);font-size:9px">● LIVE</span>':''}</div>
+      <div class="tkpi-row"><span class="tkpi-key">POs</span><span class="tkpi-val c-a">${[...new Set(td.map(r=>r.poNo).filter(Boolean))].length}</span></div>
+      <div class="tkpi-row"><span class="tkpi-key">Cartons</span><span class="tkpi-val c-t">${[...new Set(td.map(r=>r.carton).filter(Boolean))].length}</span></div>
+      <div class="tkpi-row"><span class="tkpi-key">Units</span><span class="tkpi-val c-g">${td.length}</span></div>
+    </div>`;
+  }).join('');
+  const tblCounts=Array.from({length:TOTAL_TABLES},(_,i)=>({t:i+1,cnt:data.filter(r=>r.tbl===i+1).length}));
+  const maxC=Math.max(...tblCounts.map(x=>x.cnt),1);
+  document.getElementById('barByTable').innerHTML=tblCounts.map(x=>`
+    <div class="bar-col">
+      <div class="bar-val">${x.cnt}</div>
+      <div class="bar-fill" style="height:${Math.round(x.cnt/maxC*70)+4}px;background:${x.cnt>0?'var(--accent)':'var(--border)'}"></div>
+      <div class="bar-lbl">T${x.t}</div>
+    </div>`).join('');
+  const skuCounts={};
+  data.filter(r=>r.skuCode!=='—').forEach(r=>{skuCounts[r.skuCode]=(skuCounts[r.skuCode]||0)+1;});
+  const topSkus=Object.entries(skuCounts).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  const maxS=topSkus[0]?topSkus[0][1]:1;
+  document.getElementById('topSkus').innerHTML=topSkus.map(([sku,cnt])=>{
+    const rec=scannedAll.find(r=>r.skuCode===sku);
+    const mrpV=rec?mrpMaster[mrpKey(rec.skuDesc)]:null;
+    return `<div style="display:flex;align-items:center;gap:8px">
+      <div style="font-family:var(--font-mono);font-size:10px;color:var(--lime);width:90px;flex-shrink:0">${sku}</div>
+      <div style="flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden">
+        <div style="height:100%;width:${Math.round(cnt/maxS*100)}%;background:var(--accent);border-radius:3px"></div>
+      </div>
+      <div style="font-family:var(--font-mono);font-size:11px;font-weight:700;width:25px;text-align:right">${cnt}</div>
+      ${mrpV?`<div style="font-size:9px;color:var(--mrp);font-family:var(--font-mono);width:55px;text-align:right">₹${parseFloat(mrpV.mrp).toFixed(0)}</div>`:'<div style="width:55px"></div>'}
+    </div>`;
+  }).join('')||'<div style="color:var(--ink3);font-size:12px">No data</div>';
+}
+function dashDf(d,el){
+  dashDateFilt=d;
+  document.querySelectorAll('#dashDateTabs .dt-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active'); renderDashboard();
+}
+
+// ══════════════════════════════════════════════
+// EXPORT
+// ══════════════════════════════════════════════
+function refreshExportPODatalist(){
+  const dl=document.getElementById('export-po-datalist'); if(!dl) return;
+  const pos=[...new Set(scannedAll.map(r=>r.poNo))].filter(Boolean).sort();
+  dl.innerHTML=pos.map(p=>`<option value="${p}">`).join('');
+  const rdl=document.getElementById('rec-po-datalist'); if(!rdl) return;
+  rdl.innerHTML=dl.innerHTML;
+}
+function onExportPOType(){
+  const val=(document.getElementById('exportPOInput').value||'').trim();
+  const hint=document.getElementById('exportPOHint');
+  if(!val){hint.textContent='';return;}
+  const cnt=scannedAll.filter(r=>r.poNo===val).length;
+  hint.textContent=cnt>0?cnt+' scans':'not found';
+  hint.style.color=cnt>0?'var(--green)':'var(--red)';
+}
+function exportSelectedPO(){
+  const po=((document.getElementById('exportPOInput')||{}).value||'').trim();
+  if(!po){toast('Type a PO number to export','warn');return;}
+  const poRecs=scannedAll.filter(r=>r.poNo===po);
+  if(!poRecs.length){toast('No records found for '+po,'warn');return;}
+  const sizeOrder=['XS','S','M','L','XL','XXL','XXXL','OS','FREE SIZE'];
+  const aggMap={};
+  poRecs.forEach(r=>{
+    const sz=(r.size||'—').trim();
+    const key=[r.date,r.poNo,r.tbl,r.carton,r.sessionStart,r.ean,r.skuCode,r.skuDesc,sz].join('||');
+    if(!aggMap[key]){const mrpV=mrpMaster[mrpKey(r.skuDesc)];aggMap[key]={date:r.date,poNo:r.poNo,tbl:r.tbl,carton:r.carton,sessionStart:r.sessionStart,ean:r.ean,skuCode:r.skuCode,skuDesc:r.skuDesc,size:sz,count:0,remarks:[],mrp:mrpV?mrpV.mrp:''};}
+    aggMap[key].count++;
+    if(r.remark&&r.remark.trim())aggMap[key].remarks.push(r.remark.trim());
+  });
+  const aggRows=Object.values(aggMap);
+  aggRows.sort((a,b)=>{
+    if(a.carton!==b.carton)return a.carton.localeCompare(b.carton);
+    const ai=sizeOrder.findIndex(s=>s===a.size.toUpperCase()),bi=sizeOrder.findIndex(s=>s===b.size.toUpperCase());
+    if(ai>=0&&bi>=0)return ai-bi; if(ai>=0)return -1; if(bi>=0)return 1;
+    return a.size.localeCompare(b.size);
+  });
+  const q=v=>`"${String(v||'').replace(/"/g,'""')}"`;
+  const header=['Date','PO No.','Table No.','Carton No.','Session Start Time','EAN / Barcode','SKU Code','SKU Description','Size','Total Scanned Units','Remarks','Barcode MRP (INR)'];
+  const rows=aggRows.map(r=>[r.date,r.poNo,r.tbl,r.carton,r.sessionStart,r.ean,r.skuCode,q(r.skuDesc),r.size,r.count,q([...new Set(r.remarks)].join('; ')),r.mrp]);
+  const csv=[header,...rows].map(row=>row.join(',')).join('\n');
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='GRN_'+po.replace(/[^a-zA-Z0-9-]/g,'_')+'_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+  toast('Exported '+aggRows.length+' rows for '+po,'ok');
+}
+function exportCSV(){
+  const pos=[...new Set(scannedAll.map(r=>r.poNo))].filter(Boolean);
+  if(!pos.length){toast('No records to export','warn');return;}
+  pos.forEach((po,idx)=>setTimeout(()=>{
+    const inp=document.getElementById('exportPOInput'); if(inp)inp.value=po; exportSelectedPO();
+  },idx*500));
+}
+function exportAllCSV(){
+  if(!scannedAll.length){toast('No records to export','warn');return;}
+  const h=['Date','Table No.','PO No.','Carton No.','Session Start','EAN / Barcode','SKU Code','SKU Description','Size','MRP (INR)','Status','Remarks'];
+  const rows=scannedAll.map(r=>{const mrpV=mrpMaster[mrpKey(r.skuDesc)];return[r.date,r.tbl,r.poNo,r.carton,r.sessionStart,r.ean,r.skuCode,`"${r.skuDesc}"`,r.size,mrpV?mrpV.mrp:'',r.status,`"${r.remark||''}"`];});
+  const csv=[h,...rows].map(r=>r.join(',')).join('\n');
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='GRN_ALL_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+  toast('Exported all records','ok');
+}
+
+// ══════════════════════════════════════════════
+// ADMIN
+// ══════════════════════════════════════════════
+function admTab(tab){
+  ['pw','all','export'].forEach(t=>{document.getElementById('adm-panel-'+t).style.display=t===tab?'block':'none';document.getElementById('adm-tab-'+t).classList.toggle('active',t===tab);});
+  document.getElementById('adm-save-btn').style.display=tab==='pw'?'':'none';
+  if(tab==='all') renderAdminAllRecords();
+}
+function renderAdminAllRecords(){
+  const tblSel=document.getElementById('adm-tbl-filter');
+  if(tblSel.options.length===1)for(let i=1;i<=TOTAL_TABLES;i++)tblSel.insertAdjacentHTML('beforeend',`<option value="${i}">Table ${i}</option>`);
+  const tblF=tblSel.value, poF=(document.getElementById('adm-po-filter').value||'').trim().toLowerCase();
+  let recs=scannedAll;
+  if(tblF!=='all')recs=recs.filter(r=>String(r.tbl)===tblF);
+  if(poF)recs=recs.filter(r=>(r.poNo||'').toLowerCase().includes(poF));
+  document.getElementById('adm-rec-count').textContent=recs.length+' records';
+  const body=document.getElementById('admAllBody');
+  if(!recs.length){body.innerHTML='<tr><td colspan="14" class="empty-cell">No records</td></tr>';return;}
+  body.innerHTML=recs.map((r,i)=>{
+    const sc=r.status==='Matched'?'td-ok':r.status==='PO Mismatch'?'td-warn':'td-fail';
+    const mrpV=mrpMaster[mrpKey(r.skuDesc)];
+    return `<tr>
+      <td style="color:var(--ink3)">${recs.length-i}</td>
+      <td><div class="tbl-circle">${r.tbl}</div></td>
+      <td><span class="po-badge">${r.poNo}</span></td>
+      <td style="font-family:var(--font-mono);font-size:10px;font-weight:700">${r.carton}</td>
+      <td class="td-ts">${r.date}</td><td class="td-ts">${r.time}</td>
+      <td><span class="shift-badge ${shiftClass(r.shift)}" style="font-size:9px;padding:2px 6px">${r.shift}</span></td>
+      <td class="td-ean">${r.ean}</td><td class="td-sku">${r.skuCode}</td>
+      <td style="max-width:120px;overflow:hidden;text-overflow:ellipsis">${r.skuDesc}</td>
+      <td><span class="sz-badge">${r.size}</span></td>
+      <td class="${sc}">${r.status}</td>
+      <td class="td-mrp">${mrpV?'₹'+parseFloat(mrpV.mrp).toFixed(2):'—'}</td>
+      <td>${r.remark?`<span class="rmk-badge">${r.remark}</span>`:'<span class="rmk-none">—</span>'}</td>
+    </tr>`;
+  }).join('');
+}
+function openAdmin(){
+  const body=document.getElementById('adminBody'); body.innerHTML='';
+  for(let i=1;i<=TOTAL_TABLES;i++){
+    body.insertAdjacentHTML('beforeend',`<div class="admin-row">
+      <div style="font-family:var(--font-mono);font-weight:700;font-size:12px">Table <span style="color:var(--lime)">${i}</span></div>
+      <input id="adm-${i}" type="password" class="field-input" placeholder="4-digit PIN" maxlength="4" value="${tablePWs[i]||''}" style="letter-spacing:3px">
+      <button class="btn btn-ghost btn-xs" onclick="toggleAdmPW(${i})">👁</button>
+    </div>`);
+  }
+  admTab('pw');
+  document.getElementById('adminOverlay').classList.add('show');
+}
+function toggleAdmPW(i){const inp=document.getElementById('adm-'+i);inp.type=inp.type==='password'?'text':'password';}
+function saveAdminPws(){
+  for(let i=1;i<=TOTAL_TABLES;i++){
+    const v=document.getElementById('adm-'+i).value.trim();
+    if(v&&(v.length!==4||!/^\d{4}$/.test(v))){toast('Table '+i+': must be exactly 4 digits','err');return;}
+    tablePWs[i]=v; if(!v)tableUnlocked[i]=true; else tableUnlocked[i]=false;
+  }
+  saveAll(); closeAdmin(); buildTableGrid(); toast('Passwords saved','ok');
+}
+function closeAdmin(){document.getElementById('adminOverlay').classList.remove('show');}
+
+// ══════════════════════════════════════════════
+// PIN MODAL
+// ══════════════════════════════════════════════
+let pinBuf='', pinTbl=null, pinCb=null;
+function openPWModal(tbl,cb){
+  pinBuf=''; pinTbl=tbl; pinCb=cb;
+  document.getElementById('pw-modal-title').textContent='Table '+tbl+' — Locked';
+  document.getElementById('pw-modal-sub').textContent='Enter 4-digit PIN to access Table '+tbl;
+  document.getElementById('pinError').textContent='';
+  renderPinDots(); document.getElementById('pwOverlay').classList.add('show');
+}
+function closePW(){document.getElementById('pwOverlay').classList.remove('show');pinBuf='';}
+function renderPinDots(){document.querySelectorAll('.pin-dot').forEach((d,i)=>d.classList.toggle('filled',i<pinBuf.length));}
+function pp(d){if(pinBuf.length>=4)return;pinBuf+=d;renderPinDots();document.getElementById('pinError').textContent='';if(pinBuf.length===4)ps();}
+function pd(){pinBuf=pinBuf.slice(0,-1);renderPinDots();}
+function ps(){
+  if(pinBuf.length<4){document.getElementById('pinError').textContent='Enter 4 digits';return;}
+  if(pinBuf===tablePWs[pinTbl]){tableUnlocked[pinTbl]=true;closePW();toast('Table '+pinTbl+' unlocked','ok');if(pinCb)pinCb();}
+  else{document.getElementById('pinError').textContent='Incorrect PIN';pinBuf='';renderPinDots();}
+}
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('pwOverlay').classList.contains('show'))return;
+  if(e.key>='0'&&e.key<='9')pp(e.key);
+  else if(e.key==='Backspace')pd();
+  else if(e.key==='Enter')ps();
+});
+document.addEventListener('keydown',e=>{
+  if(!document.getElementById('mrpOverlay').classList.contains('show'))return;
+  if(e.key==='Escape')skipMRP();
+});
+
+// ══════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════
+let _tt;
+function toast(msg,type='info'){
+  const icons={ok:'✅',err:'❌',warn:'⚠️',info:'ℹ️',mrp:'💰',live:'📡'};
+  document.getElementById('t-icon').textContent=icons[type]||'ℹ️';
+  document.getElementById('t-msg').textContent=msg;
+  const el=document.getElementById('toast');
+  el.className='toast show t-'+(type==='live'?'live':type==='mrp'?'mrp':type==='ok'?'ok':type==='err'?'err':type==='warn'?'warn':'info');
+  clearTimeout(_tt); _tt=setTimeout(hideToast,3500);
+}
+function hideToast(){document.getElementById('toast').classList.remove('show');}
+
+// ══════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════
+function initUI(){
+  if(poData.length){
+    const fname=LS.load('po_fname','Loaded Data');
+    document.getElementById('po-name').textContent=fname;
+    document.getElementById('po-cnt').textContent=poData.length+' records · '+[...new Set(poData.map(r=>r.poNo))].length+' POs';
+    document.getElementById('po-ok').classList.add('show');
+    renderPOPreview(); refreshPODropdown();
+    document.getElementById('proceed-note').textContent='✓ '+poData.length+' records ready';
+  }
+  buildTableGrid(); updateHeaderStats();
+  if(!poData.length) loadSamplePO();
+}
+loadAll(); initUI();
+</script>
+</body>
+</html>
